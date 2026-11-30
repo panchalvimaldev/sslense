@@ -1,0 +1,90 @@
+# Design: the documentation site, docs.sslense.com
+
+Status: **proposed** November 30, 2026, for the owner to approve. After 0.24.0, so that people who find SSLense can learn it, trust it and contribute to it.
+
+## Why
+
+Today the help is spread across an 846-line README and about 80 Markdown files in `docs/`, where design notes and test plans sit next to user guides. An administrator deciding whether to trust a tool with their certificates reads its documentation first. A site gives them one place, organised by task, with search.
+
+## Who reads it
+
+1. **Administrators trying SSLense**: what it does, whether it fits, how to install it safely.
+2. **Administrators running it**: how to do a task, what an error means, what to do when renewal fails.
+3. **Contributors**: how to build, test and propose a change.
+
+The site is written for the first two. Contributors get one section that leads into the repository, where design notes and test plans stay.
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| Tool | **Starlight** (Astro) | Actively developed; search built in (Pagefind), which runs in the reader's browser with no third-party service; accessible by default; plain Markdown. Material for MkDocs is in maintenance mode until May 2027, its successor Zensical is pre-1.0, and Docusaurus is between major versions |
+| Where the source lives | A new `site/` folder in this repository | Docs change in the same pull request as the code they describe. `docs/` keeps the design notes, test plans and generated files it has today, so existing links keep working |
+| Hosting | **GitHub Pages**, built and published by a GitHub Actions workflow | Free, no server, HTTPS included |
+| Domain | `docs.sslense.com`: one CNAME record to `panchalvimaldev.github.io`, set in the repository's Pages settings, with HTTPS enforced | The owner owns sslense.com |
+| Versions | One version: the latest release. Each page says which version it describes; the release notes cover changes | Versioned docs add work before there are users on several versions. A Starlight plugin can add them later |
+| Packages | Node.js build tools only, pinned exactly, with a committed lockfile, a waiting period before new versions (Dependabot's cooldown) and Dependabot for npm | They run only when the site is built and never reach the MSI. **They need the owner's approval**, as every new package does |
+| Analytics and cookies | None | Nothing to consent to, nothing tracked |
+
+## What the site contains
+
+**Get started**
+- What SSLense is, and what it is not (scope: IIS administrators; what was removed and why).
+- Requirements.
+- Install: the MSI with its SHA-256, the PowerShell commands, winget once published, SmartScreen explained.
+- Quick start: the first staging certificate, then production.
+
+**Guides**, one task per page, each with the app's steps and the matching CLI command:
+- HTTP validation, and HTTP answered by SSLense (no port 80 binding).
+- DNS validation: one page per provider (Cloudflare, Route 53, Azure DNS, Google Cloud DNS, DigitalOcean, Hetzner, acme-dns, scripts, manual), wildcards.
+- Certificates for IP addresses; internationalized domain names.
+- Certificates bought elsewhere: import, CSR, watching, installing renewals.
+- Several sites on one certificate; several certificates on one site; bindings without a host name or on other ports.
+- After install: deployment steps for application pools, services, scripts, PFX and PEM, the Central Certificate Store, FTP, HTTP.sys, Remote Desktop, SQL Server, Apache, nginx, Tomcat.
+- Renewing safely: history and rollback, maintenance windows, ARI, a key or account that may have been copied.
+- Notifications and reminders: email, chat, signed webhooks, heartbeat, the Event Log.
+- Redirect HTTP to HTTPS; clean-up of unused certificates; certificates on other machines; bulk operations.
+- Other certificate authorities (ZeroSSL, Google, Sectigo, any ACME CA).
+- Automation: JSON, exit codes, settings export and import, the PowerShell module.
+- Moving to SSLense from another tool; moving SSLense to another server.
+
+**Reference**
+- **CLI:** every command and option, **generated** from the CLI itself, so it cannot drift from the code.
+- **Error codes:** one entry per code, **generated** from the catalogue, as `docs/errors.md` is today. The CLI's "More:" links keep pointing at `docs/errors.md` on GitHub, which stays, so links printed by released versions keep working.
+- Settings and data: what is stored where, permissions, backups.
+- Network requirements; Event Log IDs; the Windows service.
+- Upgrading, versions and known issues; release notes.
+
+**When something goes wrong**
+- The runbooks: expiring certificate, wrong certificate served, service not running, compromised key or account.
+- Troubleshooting by symptom (from the README), the health check, and the diagnostic bundle.
+
+**Security**
+- Threat model, how secrets are kept, the SBOM and dependency checks, unsigned releases and how to verify them, reporting a vulnerability.
+
+**Contributing**
+- Build and test, the combined test, the DCO sign-off, and where design notes live.
+
+The README shrinks to what a GitHub visitor needs: what SSLense is, a screenshot, install, the quick start, and a link to the site.
+
+## How it is built
+
+- **Workflow `docs.yml`:** on every push to `main` that touches `site/`, `docs/errors.md` or the CLI, it builds the site and publishes it to Pages. Pull requests build it too, so a broken link or page fails before merge.
+- **Generated pages:** a small step writes the CLI reference from the CLI's own help, and copies the error catalogue in. They are generated in the build, not committed, so there is one source of truth.
+- **Checks:** the build fails on a broken internal link; the CLI and error pages are compared with the code in CI.
+- **Screenshots:** the GUI tests already render the app's screens; the guides use those images.
+
+## Phases
+
+One pull request each, built and checked before the next.
+
+1. **This design**, approved by the owner, including the npm packages.
+2. **Skeleton:** the Starlight project, the workflow, the domain and HTTPS, the home page, Get started. The site is live from here on.
+3. **Guides.**
+4. **Reference**, with the generated CLI and error pages.
+5. **When something goes wrong, Security, Contributing**; the README is trimmed and points to the site.
+
+## What the owner does
+
+- Approves this design and the npm packages.
+- At phase 2: adds the CNAME record `docs` → `panchalvimaldev.github.io` at the DNS host for sslense.com, and turns on GitHub Pages (Source: GitHub Actions) in the repository's settings.
