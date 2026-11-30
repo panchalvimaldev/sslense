@@ -264,3 +264,4 @@ SSL6035 IpAddressNotOnThisServer
 SSL1032 SiteFolderIsIisHistory
 SSL6036 CommandOptionsInvalid
 SSL6037 ConfirmationRequired
+SSL1033 SiteStopped

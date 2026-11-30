@@ -282,6 +282,28 @@ public sealed class AcmeServiceTests
         handler.VerifyNoOtherCalls();
     }
 
+    [Theory]
+    [InlineData(ValidationMethod.Http01, false, true)]
+    [InlineData(ValidationMethod.Http01, true, false)]
+    [InlineData(ValidationMethod.Dns01Manual, false, false)]
+    public async Task IssueAsync_AStoppedSite_IsRefusedForHttpValidationOnly(ValidationMethod validation, bool selfHosted, bool refused)
+    {
+        // Found in the combined test: a stopped site's challenge went to the Default Web Site, and the self-check said 404.
+        var site = new IisSite(1, "My Site", "Stopped", @"C:\inetpub\site", [new IisBinding("http", "*", 80, "example.com", null, null, false)]);
+        var protocol = new Mock<IAcmeProtocolClient>();
+        protocol.Setup(value => value.CreateOrderAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CertificateAuthority>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("ordering"));
+        var service = new AcmeService(
+            MockIis(site).Object, protocol.Object, new Mock<IChallengeHandler>().Object, Mock.Of<IChallengeProbe>(),
+            Mock.Of<ICertificateArtifactStore>(), Mock.Of<ICertificateStore>(), EmptyManagedStore());
+
+        var exception = await Record.ExceptionAsync(() => service.IssueAsync(
+            new AcmeIssueRequest("My Site", ["example.com"], "admin@example.com", ValidationMethod: validation, SelfHostedHttp: selfHosted)));
+
+        Assert.NotNull(exception);
+        Assert.Equal(refused, exception.Message.StartsWith("SSL1033", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task IssueAsync_AnIpAddressThatCannotBePlacedOnThisServer_IsRefusedBeforeOrdering()
     {

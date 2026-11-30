@@ -198,6 +198,12 @@ After the rule was added, a validation path on the site was still redirected, so
 
 The site's physical path is IIS's configuration history folder (C:\inetpub\history), where IIS keeps backups of its configuration and which only Administrators can read. Give the site its own folder in IIS Manager › Basic Settings.
 
+<a id="ssl1033"></a>
+
+### SSL1033: IIS site is stopped
+
+With HTTP validation the certificate authority fetches a file from the site, and a stopped site answers nothing: IIS gives the request to another site, such as the Default Web Site. Start the site in IIS Manager (Manage Website › Start), or use DNS validation, or HTTP answered by SSLense (--validation http-self).
+
 ## SSL2xxx: ACME and certificate authorities
 
 <a id="ssl2001"></a>
