@@ -12,11 +12,19 @@
     The release version, such as 0.24.0. The GitHub release v<Version> must exist.
 .PARAMETER Sha256
     The MSI's SHA-256, to write manifests before the .sha256 file can be downloaded (for example in tests).
+.PARAMETER MsiPath
+    The built MSI, to read its ProductCode from. The release workflow passes the MSI it has just built.
+.PARAMETER ProductCode
+    The MSI's ProductCode, such as {0684FA9B-C699-4160-A6E9-D640551D67CC}, when the MSI is not at hand.
+    One of MsiPath or ProductCode is required: without it, winget installs SSLense but cannot find it again to
+    upgrade or uninstall it, which the combined test found (docs/design/winget.md).
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
-    [ValidatePattern('^[0-9A-Fa-f]{64}$')][string]$Sha256
+    [ValidatePattern('^[0-9A-Fa-f]{64}$')][string]$Sha256,
+    [string]$MsiPath,
+    [ValidatePattern('^\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}$')][string]$ProductCode
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +39,23 @@ if (-not $Sha256) {
     $Sha256 = ($line -split '\s+')[0]
     if ($Sha256 -notmatch '^[0-9A-Fa-f]{64}$') { throw "The published $msi.sha256 does not start with a SHA-256: '$line'." }
 }
+
+# The MSI's ProductCode, new for every build: winget matches the installed program by it.
+if ($MsiPath) {
+    $installer = New-Object -ComObject WindowsInstaller.Installer
+    $database = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @((Resolve-Path $MsiPath).Path, 0))
+    $view = $database.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $database, @("SELECT Value FROM Property WHERE Property = 'ProductCode'"))
+    $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null) | Out-Null
+    $record = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)
+    $ProductCode = $record.GetType().InvokeMember('StringData', 'GetProperty', $null, $record, @(1))
+    $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null) | Out-Null
+}
+
+if ($ProductCode -notmatch '^\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}$') {
+    throw 'Give -MsiPath or -ProductCode: without the ProductCode, winget cannot find SSLense again to upgrade or uninstall it.'
+}
+
+$ProductCode = $ProductCode.ToUpperInvariant()
 
 # The installer's UpgradeCode, fixed for every version (installer/SSLense.Installer/Package.wxs).
 $upgradeCode = '{46AACC03-4D31-4B13-B631-65B9718C4476}'
@@ -59,11 +84,15 @@ InstallModes:
 UpgradeBehavior: install
 ElevationRequirement: elevatesSelf
 AppsAndFeaturesEntries:
-  - UpgradeCode: '$upgradeCode'
+  - DisplayName: SSLense
+    Publisher: panchalvimal
+    ProductCode: '$ProductCode'
+    UpgradeCode: '$upgradeCode'
 Installers:
   - Architecture: x64
     InstallerUrl: $url
     InstallerSha256: $($Sha256.ToUpperInvariant())
+    ProductCode: '$ProductCode'
 ManifestType: installer
 ManifestVersion: $manifestVersion
 "@

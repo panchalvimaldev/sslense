@@ -63,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $hash = (Get-Content "artifacts/installer/SSLense-$env:SSLENSE_VERSION-x64.msi.sha256").Split(' ')[0]
-          ./installer/New-WingetManifest.ps1 -Version $env:SSLENSE_VERSION -Sha256 $hash
+          ./installer/New-WingetManifest.ps1 -Version $env:SSLENSE_VERSION -Sha256 $hash -MsiPath "artifacts/installer/SSLense-$env:SSLENSE_VERSION-x64.msi"
           $folder = "artifacts/winget/manifests/p/panchalvimal/SSLense/$env:SSLENSE_VERSION"
           Compress-Archive -Path "$folder/*" -DestinationPath "artifacts/installer/SSLense-$env:SSLENSE_VERSION-winget.zip"
           gh release upload $env:GITHUB_REF_NAME "artifacts/installer/SSLense-$env:SSLENSE_VERSION-winget.zip"
