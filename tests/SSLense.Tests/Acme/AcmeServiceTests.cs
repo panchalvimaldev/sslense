@@ -15,25 +15,28 @@ namespace SSLense.Tests.Acme;
 
 public sealed class AcmeServiceTests
 {
-    [Fact]
-    public async Task IssueAsync_ValidRequest_CompletesChallengeAndSavesArtifacts()
+    [Theory]
+    [InlineData("example.com", "EXAMPLE.com.")]
+    // Found in the combined test: a name typed with "ü" never matched its IIS binding, which IIS keeps in ASCII.
+    [InlineData("xn--bcher-kva.example.com", "bücher.example.com")]
+    public async Task IssueAsync_ValidRequest_CompletesChallengeAndSavesArtifacts(string ascii, string typed)
     {
-        var challenge = new AcmeHttpChallenge("example.com", "token", "key-authorization");
-        var site = CreateSite("example.com");
+        var challenge = new AcmeHttpChallenge(ascii, "token", "key-authorization");
+        var site = CreateSite(ascii);
         var iis = MockIis(site);
         var order = new Mock<IAcmeOrderSession>(MockBehavior.Strict);
         order.SetupGet(value => value.Challenges).Returns([challenge]);
         order.Setup(value => value.ValidateAsync(challenge, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         order.Setup(value => value.FinalizeAsync(
-                "example.com",
+                ascii,
                 It.Is<string>(password => password.Length > 20),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(CreateBundle());
         var protocol = new Mock<IAcmeProtocolClient>(MockBehavior.Strict);
         protocol.Setup(value => value.CreateOrderAsync(
                 "admin@example.com",
-                It.Is<IReadOnlyList<string>>(hosts => hosts.SequenceEqual(new[] { "example.com" })),
+                It.Is<IReadOnlyList<string>>(hosts => hosts.SequenceEqual(new[] { ascii })),
                 It.Is<CertificateAuthority>(authority => authority.Id == CertificateAuthorities.LetsEncryptStagingId),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(order.Object);
@@ -44,11 +47,11 @@ public sealed class AcmeServiceTests
         var probe = new Mock<IChallengeProbe>(MockBehavior.Strict);
         probe.Setup(value => value.VerifyAsync(challenge, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        var expected = new AcmeIssueResult("certificate.pem", "certificate.pfx", ["example.com"]);
+        var expected = new AcmeIssueResult("certificate.pem", "certificate.pfx", [ascii]);
         var artifacts = new Mock<ICertificateArtifactStore>(MockBehavior.Strict);
         artifacts.Setup(value => value.SaveAsync(
                 "My Site",
-                It.Is<IReadOnlyList<string>>(hosts => hosts.SequenceEqual(new[] { "example.com" })),
+                It.Is<IReadOnlyList<string>>(hosts => hosts.SequenceEqual(new[] { ascii })),
                 It.IsAny<CertificateBundle>(),
                 null,
                 It.IsAny<CancellationToken>()))
@@ -59,12 +62,12 @@ public sealed class AcmeServiceTests
         certificateStore.Setup(value => value.ImportPfxAsync(
                 It.IsAny<byte[]>(),
                 It.Is<string>(password => password.Length > 20),
-                It.Is<string>(name => name.StartsWith("SSLense: example.com", StringComparison.Ordinal)),
+                It.Is<string>(name => name.StartsWith($"SSLense: {ascii}", StringComparison.Ordinal)),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new InstalledCertificate("AABBCC", notBefore, notAfter, true));
         iis.Setup(value => value.ConfigureHttpsBindingsAsync(
                 "My Site",
-                It.Is<IReadOnlyList<string>>(hosts => hosts.SequenceEqual(new[] { "example.com" })),
+                It.Is<IReadOnlyList<string>>(hosts => hosts.SequenceEqual(new[] { ascii })),
                 "AABBCC",
                 "My",
                 It.IsAny<CancellationToken>()))
@@ -75,7 +78,7 @@ public sealed class AcmeServiceTests
                 It.Is<ManagedCertificate>(record =>
                     record.SiteName == "My Site" &&
                     record.Thumbprint == "AABBCC" &&
-                    record.Hosts.SequenceEqual(new[] { "example.com" }) &&
+                    record.Hosts.SequenceEqual(new[] { ascii }) &&
                     record.LastRenewalSucceeded == true),
                 CancellationToken.None))
             .Returns(Task.CompletedTask);
@@ -89,7 +92,7 @@ public sealed class AcmeServiceTests
             managedStore.Object);
 
         var result = await service.IssueAsync(new AcmeIssueRequest(
-            "My Site", ["EXAMPLE.com."], "admin@example.com"));
+            "My Site", [typed], "admin@example.com"));
 
         Assert.Equal(expected.CertificatePemPath, result.CertificatePemPath);
         Assert.Equal("AABBCC", result.CertificateThumbprint);

@@ -25,7 +25,7 @@ public sealed record HttpSysEndpoint(string Address, int Port, bool IsHostName)
             throw Invalid(value);
         }
 
-        var address = text[..colon].Trim('[', ']');
+        var address = SSLense.Core.DnsValidation.DnsNames.ToAscii(text[..colon].Trim('[', ']'));
         if (IPAddress.TryParse(address, out var ip))
         {
             return new HttpSysEndpoint(ip.ToString(), port, IsHostName: false);

@@ -1301,7 +1301,7 @@ internal sealed partial class AcmeService : IAcmeService
     /// <summary>A host name in lower case without a final dot, or an IP address in its canonical form, without brackets.</summary>
     private static string NormalizeHost(string host)
     {
-        var trimmed = host.Trim().TrimEnd('.').Trim('[', ']').ToLowerInvariant();
+        var trimmed = DnsNames.ToAscii(host.Trim().TrimEnd('.').Trim('[', ']')).ToLowerInvariant();
         return Uri.CheckHostName(trimmed) is UriHostNameType.IPv4 or UriHostNameType.IPv6 && System.Net.IPAddress.TryParse(trimmed, out var address)
             ? address.ToString()
             : trimmed;
