@@ -102,6 +102,9 @@ public static class ErrorCodes
     public static readonly ErrorCode SiteFolderIsIisHistory = new("SSL1032", nameof(SiteFolderIsIisHistory), "Site folder is IIS's configuration history",
         "The site's physical path is IIS's configuration history folder (C:\\inetpub\\history), where IIS keeps backups of its configuration and which only Administrators can read. Give the site its own folder in IIS Manager › Basic Settings.");
 
+    public static readonly ErrorCode SiteStopped = new("SSL1033", nameof(SiteStopped), "IIS site is stopped",
+        "With HTTP validation the certificate authority fetches a file from the site, and a stopped site answers nothing: IIS gives the request to another site, such as the Default Web Site. Start the site in IIS Manager (Manage Website › Start), or use DNS validation, or HTTP answered by SSLense (--validation http-self).");
+
     public static readonly ErrorCode ProductionNotConfirmed = new("SSL2001", nameof(ProductionNotConfirmed), "Production certificate authority not confirmed",
         "Try the site with Let's Encrypt staging first, then confirm production in the app or with --accept-production-risk.");
 
@@ -838,6 +841,7 @@ public static class ErrorCodes
         RedirectNeedsHttps,
         RedirectBlocksValidation,
         SiteFolderIsIisHistory,
+        SiteStopped,
         ProductionNotConfirmed,
         CertificateAuthorityUnreachable,
         AcmeUnexpectedChallenges,

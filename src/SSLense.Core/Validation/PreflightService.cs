@@ -58,7 +58,11 @@ internal sealed class PreflightService(
             return results;
         }
 
-        results.Add(new PreflightCheck("IIS site", true, $"IIS site '{site.Name}' was found."));
+        // A stopped site cannot answer HTTP validation: IIS gives the request to another site (docs/errors.md#ssl1033).
+        var stopped = string.Equals(site.State, "Stopped", StringComparison.OrdinalIgnoreCase);
+        results.Add(new PreflightCheck("IIS site", !stopped, stopped
+            ? ErrorCodes.SiteStopped.Format($"IIS site '{site.Name}' is stopped. Start it in IIS Manager, or use DNS validation or HTTP answered by SSLense.")
+            : $"IIS site '{site.Name}' was found."));
         foreach (var host in hosts)
         {
             var hasBinding = site.Bindings.Any(binding =>

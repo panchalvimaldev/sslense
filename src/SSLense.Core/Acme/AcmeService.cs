@@ -163,6 +163,14 @@ internal sealed partial class AcmeService : IAcmeService
                 $"IIS site '{site.Name}' uses IIS's configuration history folder '{site.PhysicalPath}' as its physical path. Give the site its own folder.");
         }
 
+        // A stopped site answers nothing, so IIS gives the CA's request to another site and validation fails with a 404
+        // that points nowhere near the cause, as the combined test found. DNS, and HTTP answered by SSLense, need no site.
+        if (!usesDns && !selfHosted && string.Equals(site.State, "Stopped", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new SslenseException(ErrorCodes.SiteStopped,
+                $"IIS site '{site.Name}' is stopped, so it cannot answer HTTP validation. Start it in IIS Manager, or use DNS validation or --validation http-self.");
+        }
+
         // DNS validation never reaches the site, so port 80 is needed only for HTTP-01.
         bool IsUsableBinding(IisBinding binding) => usesDns || selfHosted
             ? string.Equals(binding.Protocol, "http", StringComparison.OrdinalIgnoreCase) ||
