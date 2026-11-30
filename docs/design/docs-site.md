@@ -1,6 +1,6 @@
 # Design: the documentation site, docs.sslense.com
 
-Status: **proposed** November 30, 2026, for the owner to approve. After 0.24.0, so that people who find SSLense can learn it, trust it and contribute to it.
+Status: **approved** November 30, 2026, with its npm packages; phase 2 (skeleton) built the same day. After 0.24.0, so that people who find SSLense can learn it, trust it and contribute to it.
 
 ## Why
 

@@ -15,3 +15,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+  # The documentation site's build tools (docs/design/docs-site.md). They never reach the MSI. A version must be two
+  # weeks old before it is proposed, so a package published by an attacker has time to be noticed and pulled.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 14
+    groups:
+      astro:
+        patterns: ["astro", "@astrojs/*"]
