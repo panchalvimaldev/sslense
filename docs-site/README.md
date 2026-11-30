@@ -1,5 +1,7 @@
 # docs.sslense.com
 
+Not to be confused with `site/`, the sslense.com website.
+
 The SSLense documentation site, built with [Starlight](https://starlight.astro.build/). The plan is in [docs/design/docs-site.md](../docs/design/docs-site.md).
 
 ## Work on it
@@ -7,7 +9,7 @@ The SSLense documentation site, built with [Starlight](https://starlight.astro.b
 Node.js 22.23 or later:
 
 ```powershell
-cd site
+cd docs-site
 npm ci          # exact versions from the lockfile; install scripts are off (.npmrc)
 npm run dev     # http://localhost:4321, reloads as you edit
 npm run build   # what the Docs workflow publishes
@@ -23,7 +25,7 @@ npm run build   # what the Docs workflow publishes
 
 - Write for an IIS administrator doing a task: what to choose in the app, and the same from the command line.
 - Use the app's labels exactly as it shows them.
-- Every page gets an "Edit this page" link, and every pull request that touches `site/` builds the site, so a broken page fails before merge.
+- Every page gets an "Edit this page" link, and every pull request that touches `docs-site/` builds the site, so a broken page fails before merge.
 
 ## Packages
 

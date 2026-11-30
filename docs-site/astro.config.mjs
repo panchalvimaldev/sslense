@@ -15,7 +15,7 @@ export default defineConfig({
 				{ icon: 'github', label: 'SSLense on GitHub', href: 'https://github.com/panchalvimaldev/sslense' },
 			],
 			editLink: {
-				baseUrl: 'https://github.com/panchalvimaldev/sslense/edit/main/site/',
+				baseUrl: 'https://github.com/panchalvimaldev/sslense/edit/main/docs-site/',
 			},
 			lastUpdated: true,
 			customCss: ['./src/styles/sslense.css'],
