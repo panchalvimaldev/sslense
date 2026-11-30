@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.astro/
+# Copied from docs/images at build time (scripts/prepare.mjs).
+public/images/

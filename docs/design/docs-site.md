@@ -1,6 +1,6 @@
 # Design: the documentation site, docs.sslense.com
 
-Status: **proposed** November 30, 2026, for the owner to approve. After 0.24.0, so that people who find SSLense can learn it, trust it and contribute to it.
+Status: **approved** November 30, 2026, with its npm packages; phase 2 (skeleton) built the same day. After 0.24.0, so that people who find SSLense can learn it, trust it and contribute to it.
 
 ## Why
 
@@ -19,7 +19,7 @@ The site is written for the first two. Contributors get one section that leads i
 | Topic | Decision | Why |
 |---|---|---|
 | Tool | **Starlight** (Astro) | Actively developed; search built in (Pagefind), which runs in the reader's browser with no third-party service; accessible by default; plain Markdown. Material for MkDocs is in maintenance mode until May 2027, its successor Zensical is pre-1.0, and Docusaurus is between major versions |
-| Where the source lives | A new `site/` folder in this repository | Docs change in the same pull request as the code they describe. `docs/` keeps the design notes, test plans and generated files it has today, so existing links keep working |
+| Where the source lives | A new `docs-site/` folder in this repository | Docs change in the same pull request as the code they describe. (`site/` is the sslense.com website, deployed to Cloudflare; the two stay apart.) `docs/` keeps the design notes, test plans and generated files it has today, so existing links keep working |
 | Hosting | **GitHub Pages**, built and published by a GitHub Actions workflow | Free, no server, HTTPS included |
 | Domain | `docs.sslense.com`: one CNAME record to `panchalvimaldev.github.io`, set in the repository's Pages settings, with HTTPS enforced | The owner owns sslense.com |
 | Versions | One version: the latest release. Each page says which version it describes; the release notes cover changes | Versioned docs add work before there are users on several versions. A Starlight plugin can add them later |
@@ -69,7 +69,7 @@ The README shrinks to what a GitHub visitor needs: what SSLense is, a screenshot
 
 ## How it is built
 
-- **Workflow `docs.yml`:** on every push to `main` that touches `site/`, `docs/errors.md` or the CLI, it builds the site and publishes it to Pages. Pull requests build it too, so a broken link or page fails before merge.
+- **Workflow `docs.yml`:** on every push to `main` that touches `docs-site/`, `docs/errors.md` or the CLI, it builds the site and publishes it to Pages. Pull requests build it too, so a broken link or page fails before merge.
 - **Generated pages:** a small step writes the CLI reference from the CLI's own help, and copies the error catalogue in. They are generated in the build, not committed, so there is one source of truth.
 - **Checks:** the build fails on a broken internal link; the CLI and error pages are compared with the code in CI.
 - **Screenshots:** the GUI tests already render the app's screens; the guides use those images.

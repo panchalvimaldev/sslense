@@ -1,0 +1,39 @@
+---
+title: SSLense
+description: Free certificates for IIS from Let's Encrypt or any ACME certificate authority, installed and renewed automatically, with a reminder before any certificate expires.
+template: splash
+hero:
+  tagline: Free certificates for IIS, installed and renewed automatically, and a reminder before any certificate expires.
+  actions:
+    - text: Quick start
+      link: /get-started/quick-start/
+      icon: right-arrow
+    - text: Download
+      link: https://github.com/panchalvimaldev/sslense/releases/latest
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+![The SSLense window: certificates grouped by IIS site, each with its days left, and the selected certificate with what to do](/images/SSLense-Dashboard.png)
+
+<CardGrid>
+	<Card title="A renewal never takes a site down" icon="approve-check">
+		After every change, SSLense connects to the site over HTTPS to check that the new certificate is served. If it
+		is not, the previous binding comes back on its own. If a new certificate breaks a client, roll back in one step.
+	</Card>
+	<Card title="Any site, any validation" icon="puzzle">
+		HTTP validation with or without a port 80 binding, or DNS validation through Cloudflare, Route 53, Azure DNS,
+		Google Cloud DNS, DigitalOcean, Hetzner, acme-dns or your own script. Wildcards, IP addresses and
+		internationalized names too.
+	</Card>
+	<Card title="Certificates you bought" icon="document">
+		Create the request with a key that never leaves the server, install what the provider sends with the same
+		safety checks, or simply watch a certificate already in IIS and get reminded in time.
+	</Card>
+	<Card title="Secure by default" icon="seti:lock">
+		Private keys stay non-exportable, secrets are encrypted with Windows DPAPI, and the data folder is for
+		Administrators and SYSTEM only. Free and open source under the Apache License 2.0.
+	</Card>
+</CardGrid>
