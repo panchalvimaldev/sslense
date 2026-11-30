@@ -125,8 +125,8 @@ One check per row: issue a staging certificate, renew it with `--force`, and ope
 
 | # | Check | Result |
 |---|---|---|
-| 1 | Follow the [quick start](../../README.md#quick-start) on a clean server, word for word | |
-| 2 | Follow [moving SSLense to another server](../runbooks/move-or-restore-server.md) from A to B | |
+| 1 | Follow the [quick start](../../README.md#quick-start) on a clean server, word for word | ✅ v0.24.0 on a fresh Windows Server 2022 (server B): installed from the release, opened from the Start menu, issued a staging certificate for a new site with DNS validation, set up notifications and reminders; the README's words matched the app |
+| 2 | Follow [moving SSLense to another server](../runbooks/move-or-restore-server.md) from A to B | ✅ v0.24.0, A to the fresh server B: the export with secrets moved both DNS providers, and their tokens worked on B; `bulk issue` reissued UpgradeDns, with the other 14 rows refused with SSL1001 as their sites were not on B; the key access step was added again; `unmanage` on A stopped its renewal. `C:\` stood in for `D:\`, and the site's own application pool had to be created on B for the key access step |
 | 3 | Every link in [docs/README.md](../README.md) opens | ✅ all 21. Every relative link and section anchor in every Markdown file was checked too: the only broken ones were this plan's rows for features removed in [#88](https://github.com/panchalvimaldev/sslense/pull/88), which this PR removes |
 | 4 | [Known issues](../upgrading.md#known-issues) match what this test found | ✅ Updated in this PR: Route 53 and Cloudflare are now tested; port 80 registration passed; what the test could not cover is listed; the PowerShell 5.1 console's character substitutions are noted |
 
@@ -134,11 +134,11 @@ One check per row: issue a staging certificate, renew it with `--force`, and ope
 
 | | |
 |---|---|
-| Build tested (version, SHA-256) | |
-| Automated tests (CI run link) | |
-| Tested by, dates | |
-| Open ❌ items and their issues | |
-| Decision: release / fix first | |
+| Build tested (version, SHA-256) | 0.24.0, tag `v0.24.0` on `52c9125`; MSI SHA-256 `5ab47ed4658e716ebd33b314cbfd5f268cfe10af2df89ef7e05b3829d7f271ec`. The features were tested on builds 5ffea16 to 976318f, each fix retested on the build that carried it; the clean-server checks ran on the release itself |
+| Automated tests (CI run link) | [CI run 46441367567](https://github.com/panchalvimaldev/sslense/actions/runs/46441367567) on `52c9125`: 1011 passed, none skipped, Pebble included. The [release run](https://github.com/panchalvimaldev/sslense/actions/runs/46443120072) built and tested the same commit again |
+| Tested by, dates | The owner, with Claude Code, November 23 to 30, 2026, on two AWS EC2 Windows Server 2022 servers and Let's Encrypt staging |
+| Open ❌ items and their issues | None. Every failure was fixed and retested: [#82](https://github.com/panchalvimaldev/sslense/pull/82), [#83](https://github.com/panchalvimaldev/sslense/pull/83), [#85](https://github.com/panchalvimaldev/sslense/pull/85), [#86](https://github.com/panchalvimaldev/sslense/pull/86), [#87](https://github.com/panchalvimaldev/sslense/pull/87), [#90](https://github.com/panchalvimaldev/sslense/pull/90), [#91](https://github.com/panchalvimaldev/sslense/pull/91), [#92](https://github.com/panchalvimaldev/sslense/pull/92), [#96](https://github.com/panchalvimaldev/sslense/pull/96), [#97](https://github.com/panchalvimaldev/sslense/pull/97), [#98](https://github.com/panchalvimaldev/sslense/pull/98), [#99](https://github.com/panchalvimaldev/sslense/pull/99). Five features were removed instead ([#88](https://github.com/panchalvimaldev/sslense/pull/88)). Not run (n/a, with reasons above): the environments section 5 lists as n/a, the SQL Server steps, four DNS providers without accounts, web farms, and version notice steps 1-3, which need a release after 0.24.0 |
+| Decision: release / fix first | **Release** 0.24.0 |
 
 After a release decision:
 1. Tag the release.
