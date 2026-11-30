@@ -128,7 +128,7 @@ One check per row: issue a staging certificate, renew it with `--force`, and ope
 | 1 | Follow the [quick start](../../README.md#quick-start) on a clean server, word for word | |
 | 2 | Follow [moving SSLense to another server](../runbooks/move-or-restore-server.md) from A to B | |
 | 3 | Every link in [docs/README.md](../README.md) opens | ✅ all 21. Every relative link and section anchor in every Markdown file was checked too: the only broken ones were this plan's rows for features removed in [#88](https://github.com/panchalvimaldev/sslense/pull/88), which this PR removes |
-| 4 | [Known issues](../upgrading.md#known-issues) match what this test found | |
+| 4 | [Known issues](../upgrading.md#known-issues) match what this test found | ✅ Updated in this PR: Route 53 and Cloudflare are now tested; port 80 registration passed; what the test could not cover is listed; the PowerShell 5.1 console's character substitutions are noted |
 
 ## 7. Sign-off
 
