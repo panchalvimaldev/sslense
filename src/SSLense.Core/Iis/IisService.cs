@@ -225,7 +225,7 @@ internal sealed class IisService(ITlsBindingProbe tlsProbe, IFileSystem fileSyst
                         // An IP address is bound by address, without SNI: the address where its traffic arrives, which
                         // behind NAT is the server's own (docs/design/ip-certificates.md).
                         binding = site.Bindings.Add(
-                            IsIpAddress(host) ? $"{BindingAddress(LocalBindingAddress(host))}:443:" : $"*:443:{host}",
+                            IsIpAddress(host) ? $"{BindingAddress(LocalBindingAddress(host))}:443:" : HostBindingInformation(host),
                             certificateHash,
                             certificateStoreName,
                             IsIpAddress(host) ? SslFlags.None : SslFlags.Sni);
@@ -634,7 +634,7 @@ internal sealed class IisService(ITlsBindingProbe tlsProbe, IFileSystem fileSyst
                     site.Name,
                     [.. site.Bindings
                         .Where(binding => string.Equals(binding.Protocol, "ftp", StringComparison.OrdinalIgnoreCase))
-                        .Select(binding => binding.BindingInformation.Split(':') is { Length: 3 } parts ? parts[2] : string.Empty)
+                        .Select(binding => binding.BindingInformation.Split(':') is { Length: 3 } parts ? DnsValidation.DnsNames.ToAscii(parts[2]) : string.Empty)
                         .Where(host => host.Length > 0)
                         .Distinct(StringComparer.OrdinalIgnoreCase)],
                     FtpSsl(site)["serverCertHash"] is string { Length: > 0 } hash ? hash.ToUpperInvariant() : null))
@@ -1005,7 +1005,17 @@ internal sealed class IisService(ITlsBindingProbe tlsProbe, IFileSystem fileSyst
     private static string NormalizeThumbprint(string thumbprint) =>
         string.Concat(thumbprint.Where(Uri.IsHexDigit)).ToUpperInvariant();
 
-    private static (string IpAddress, int Port, string HostName) ParseBindingInformation(string value)
+    /// <summary>
+    /// A new SNI binding for a host on port 443. SSLense works with host names in ASCII; IIS needs an internationalized
+    /// one in Unicode, and refuses to start a site bound to its xn-- form (docs/design/idn-host-names.md).
+    /// </summary>
+    internal static string HostBindingInformation(string host) => $"*:443:{DnsValidation.DnsNames.ToUnicode(host)}";
+
+    /// <summary>
+    /// Where a binding listens, with its host name in the ASCII form SSLense compares in. Every binding SSLense reads
+    /// passes through here, so a binding to bücher.example.com matches the host xn--bcher-kva.example.com.
+    /// </summary>
+    internal static (string IpAddress, int Port, string HostName) ParseBindingInformation(string value)
     {
         var hostSeparator = value.LastIndexOf(':');
         var portSeparator = hostSeparator > 0 ? value.LastIndexOf(':', hostSeparator - 1) : -1;
@@ -1015,6 +1025,6 @@ internal sealed class IisService(ITlsBindingProbe tlsProbe, IFileSystem fileSyst
             throw new InvalidDataException(ErrorCodes.IisBindingUnreadable.Format($"IIS returned an invalid binding: '{value}'."));
         }
 
-        return (value[..portSeparator], port, value[(hostSeparator + 1)..]);
+        return (value[..portSeparator], port, DnsValidation.DnsNames.ToAscii(value[(hostSeparator + 1)..]));
     }
 }

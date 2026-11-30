@@ -99,6 +99,28 @@ internal static class DnsNames
         }
     }
 
+    /// <summary>
+    /// The form IIS needs in a binding: it refuses to start a site bound to xn--bcher-kva.example.com, and serves
+    /// requests for that name from a binding to bücher.example.com, which the combined test showed. Anything without an
+    /// "xn--" label is returned as given.
+    /// </summary>
+    public static string ToUnicode(string name)
+    {
+        if (!name.Contains("xn--", StringComparison.OrdinalIgnoreCase))
+        {
+            return name;
+        }
+
+        try
+        {
+            return Idn.GetUnicode(name);
+        }
+        catch (ArgumentException)
+        {
+            return name;
+        }
+    }
+
     private static readonly System.Globalization.IdnMapping Idn = new();
 
     public static bool IsWildcard(string certificateName) => certificateName.StartsWith("*.", StringComparison.Ordinal);

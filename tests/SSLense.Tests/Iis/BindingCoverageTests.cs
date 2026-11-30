@@ -79,6 +79,16 @@ public sealed class BindingCoverageTests
         Assert.Equal(expected, IisService.SniFor(bindingInformation, host));
     }
 
+    [Fact]
+    public void AnInternationalizedBinding_IsReadInAscii_AndWrittenInUnicode()
+    {
+        // Found in the combined test: IIS refused to start a site bound to xn--bcher-kva..., and serves it from bücher...
+        Assert.Equal("xn--bcher-kva.example.com", IisService.ParseBindingInformation("*:80:bücher.example.com").HostName);
+        Assert.Equal("*:443:bücher.example.com", IisService.HostBindingInformation("xn--bcher-kva.example.com"));
+        Assert.Equal("*:443:shop.example.com", IisService.HostBindingInformation("shop.example.com"));
+        Assert.Equal("shop.example.com", IisService.ParseBindingInformation("*:443:shop.example.com").HostName);
+    }
+
     [Theory]
     [InlineData("shop.example.com", "shop.example.com", true)]
     [InlineData("SHOP.example.com.", "shop.example.com", true)]
