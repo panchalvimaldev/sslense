@@ -27,6 +27,74 @@ public sealed class AccessibilityThemeTests
         });
     }
 
+    /// <summary>
+    /// Found in the combined test: in high contrast the styles kept their normal colours, because they took the brushes
+    /// when the theme loaded. Cards stayed white under white text, and the title stayed dark blue on black.
+    /// </summary>
+    [Fact]
+    public void InHighContrast_StyledControlsShowTheSystemColours()
+    {
+        GuiThread.Run(() =>
+        {
+            var card = new System.Windows.Controls.Border { Style = (Style)Application.Current.FindResource("Card") };
+            var banner = new System.Windows.Controls.Border { Style = (Style)Application.Current.FindResource("SuccessBanner") };
+            var title = new System.Windows.Controls.TextBlock { Style = (Style)Application.Current.FindResource("DetailTitle") };
+            var box = new System.Windows.Controls.TextBox();
+            // Codex on #92: the progress log's two brushes both became the text colour.
+            var console = new System.Windows.Controls.ListBox { Style = (Style)Application.Current.FindResource("ConsoleList") };
+            var panel = new System.Windows.Controls.StackPanel { Children = { card, banner, title, box, console } };
+            AccessibilityTheme.ApplyHighContrast(panel.Resources, highContrast: true);
+            var window = new Window { Content = panel, Left = -10000, Top = -10000, Width = 200, Height = 200, ShowActivated = false, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+
+                Assert.Same(SystemColors.WindowBrush, card.Background);
+                Assert.Same(SystemColors.WindowTextBrush, card.BorderBrush);
+                Assert.Same(SystemColors.WindowBrush, banner.Background);
+                Assert.Same(SystemColors.WindowTextBrush, title.Foreground);
+                Assert.Same(SystemColors.WindowBrush, box.Background);
+                Assert.Same(SystemColors.WindowTextBrush, box.Foreground);
+                Assert.Same(SystemColors.WindowBrush, console.Background);
+                Assert.Same(SystemColors.WindowTextBrush, console.Foreground);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    /// <summary>
+    /// A style whose background and text brushes become the same system colour in high contrast hides its text, as the
+    /// progress log did (Codex on #92). Each style's own Background and Foreground setters must stay apart.
+    /// </summary>
+    [Fact]
+    public void InHighContrast_NoStyleDrawsTextInItsBackgroundColour()
+    {
+        GuiThread.Run(() =>
+        {
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+            var theme = File.ReadAllText(Path.Combine(root, "src", "SSLense.Gui", "Themes", "DesignSystem.xaml"));
+            string? Brush(string style, string property) => Regex.Match(
+                style, $@"<Setter Property=""{property}"" Value=""\{{(?:Static|Dynamic)Resource (\w+)\}}""") is { Success: true } match
+                ? match.Groups[1].Value
+                : null;
+
+            var clashes = Regex.Matches(theme, @"<Style\b[^>]*>.*?</Style>", RegexOptions.Singleline)
+                .Select(match => Regex.Replace(match.Value, @"<Style.Triggers>.*?</Style.Triggers>|<Setter.Value>.*?</Setter.Value>", string.Empty, RegexOptions.Singleline))
+                .Select(style => (Key: Regex.Match(style, @"x:Key=""(\w+)""").Groups[1].Value, Background: Brush(style, "Background"), Foreground: Brush(style, "Foreground")))
+                .Where(style => style.Background is not null && style.Foreground is not null &&
+                                AccessibilityTheme.HighContrastBrushes.TryGetValue(style.Background, out var background) &&
+                                AccessibilityTheme.HighContrastBrushes.TryGetValue(style.Foreground, out var foreground) &&
+                                ReferenceEquals(background(), foreground()))
+                .Select(style => $"{style.Key}: {style.Background} and {style.Foreground}")
+                .ToArray();
+
+            Assert.Empty(clashes);
+        });
+    }
+
     /// <summary>A colour written into a view would stay the same in high contrast, so views use the theme's brushes only.</summary>
     [Fact]
     public void NoViewWritesAColourOfItsOwn()
