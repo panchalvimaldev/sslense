@@ -2,9 +2,9 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
-## 0.24.0 (not released yet)
+## 0.24.0 (November 30, 2026)
 
-Prepared for the combined test. Read [upgrading.md](upgrading.md) first: this version rewrites the state files, and 0.23 cannot read them afterwards.
+Tested end to end on Windows Server 2022 with Let's Encrypt staging ([combined test](testing/manual-test-plan.md)). Read [upgrading.md](upgrading.md) first: this version rewrites the state files, and 0.23 cannot read them afterwards.
 
 ### Safer renewals
 

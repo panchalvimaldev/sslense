@@ -8,7 +8,7 @@
    - Interrupted operations from before the upgrade are recovered at start, as always.
 3. Run `SSLense.Cli health`.
 
-**Downgrades are not supported.** An older SSLense refuses files written by a newer one (SSL6023), and leaves them untouched. To go back:
+**Downgrades are not supported.** An older SSLense refuses files written by a newer one (SSL6023), and leaves them untouched. Up to 0.23.0, it may report such a file as invalid JSON (SSL6022) instead; the file is still left untouched. To go back:
 1. Install the newer version again.
 2. Or restore the `.bak` copies with the older version installed. Changes made since the upgrade are lost.
 
@@ -25,7 +25,7 @@ The numbers are the schema versions of `managed-certificates.json` and `config.j
 | 0.14.0–0.16.0 | 5 | 6–7 | Sites sharing a certificate; DNS scripts and acme-dns |
 | 0.22.x | 10 | 8 | Deployment steps, no-site certificates, exports, key and order options, key reuse |
 | 0.23.0 | 11 | 8 | Several certificates on one IIS site |
-| 0.24.0 (not released yet) | 21 | 11 | See below |
+| 0.24.0 | 21 | 11 | See below |
 
 0.24.0 changes:
 - **Certificates:**
@@ -43,9 +43,10 @@ The numbers are the schema versions of `managed-certificates.json` and `config.j
 
 ## Known issues
 
-- **Not yet tested against real accounts.** These are tested only against test doubles until the combined test ([testing documents](testing/)):
-  - the built-in Azure DNS, Google Cloud DNS, DigitalOcean and Hetzner DNS providers. Amazon Route 53 passed the combined test.
-- **The renewal service needs elevation for real port 80 registration:** HTTP validation answered by SSLense registers `http://+:80/.well-known/acme-challenge/` with HTTP.sys. It is covered by the manual tests only.
+- **Not tested against real accounts:** the built-in Azure DNS, Google Cloud DNS, DigitalOcean and Hetzner DNS providers are tested only against test doubles. Amazon Route 53 and Cloudflare passed the [combined test](testing/manual-test-plan.md).
+- **Not covered by the combined test**, for want of the environment: the built-in SQL Server step; Windows Server 2016, 2019 and 2025; Server Core; a server behind an HTTP proxy; IPv6-only host names; and a non-English Windows display language. They are covered by automated tests only. Reports are welcome.
+- **The renewal service needs elevation for real port 80 registration:** HTTP validation answered by SSLense registers `http://+:80/.well-known/acme-challenge/` with HTTP.sys. It passed the combined test on Windows Server 2022.
+- **Characters in the console:** Windows PowerShell 5.1 shows some characters in the CLI's messages differently, such as `›` as `>` and `…` as `.`. The meaning is unchanged; Windows Terminal and PowerShell 7 show them as written.
 - **High contrast:** turning it on or off while the app runs takes effect at the next start.
 - **TLS-ALPN-01 validation is not available:** IIS owns port 443 through HTTP.sys ([plan](delivery-plan.md), item 12).
 - **Exchange:** it is updated through the ready-made `Exchange.ps1` script, not a built-in step. Its settings are reachable only through the Exchange Management Shell.
