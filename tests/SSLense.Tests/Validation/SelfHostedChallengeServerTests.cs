@@ -9,12 +9,27 @@ namespace SSLense.Tests.Validation;
 /// <summary>SSLense answering HTTP-01 itself (docs/design/self-hosted-http-validation.md), on a localhost port.</summary>
 public sealed class SelfHostedChallengeServerTests : IDisposable
 {
-    private readonly int _port = FreePort();
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    // Generous: under the whole suite's load, a 5-second limit failed now and then. A real hang still fails.
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private readonly int _port;
     private readonly SelfHostedChallengeServer _server;
 
-    public SelfHostedChallengeServerTests() =>
-        _server = new SelfHostedChallengeServer($"http://localhost:{_port}/.well-known/acme-challenge/");
+    public SelfHostedChallengeServerTests()
+    {
+        // A free port is found by opening and closing a socket, so a test running alongside can take it before the
+        // server starts. The server's own check confirms it, and another port is tried if it is gone.
+        for (var attempt = 1; ; attempt++)
+        {
+            _port = FreePort();
+            _server = new SelfHostedChallengeServer($"http://localhost:{_port}/.well-known/acme-challenge/");
+            if (_server.CheckAvailable() is null || attempt == 5)
+            {
+                break;
+            }
+
+            _server.Dispose();
+        }
+    }
 
     [Fact]
     public async Task AChallenge_IsAnsweredWhileItIsServed_AndNothingElseIs()
