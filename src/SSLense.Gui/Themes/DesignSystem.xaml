@@ -50,6 +50,10 @@
     <SolidColorBrush x:Key="WarningAccentBrush" Color="#D97706" />
     <SolidColorBrush x:Key="DangerBorderBrush" Color="#FECDCA" />
     <SolidColorBrush x:Key="StrongTextBrush" Color="#0F172A" />
+    <!-- The progress log is dark with light text. Its own pair, so high contrast can give it a background and a text
+         colour; borrowing a text brush and a border brush made both the same colour there. -->
+    <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#0F172A" />
+    <SolidColorBrush x:Key="ConsoleTextBrush" Color="#DCE7F5" />
 
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
@@ -393,8 +397,8 @@
     </Style>
 
     <Style x:Key="ConsoleList" TargetType="ListBox">
-        <Setter Property="Background" Value="{DynamicResource StrongTextBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource SubtleBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ConsoleBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ConsoleTextBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="12" />
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />

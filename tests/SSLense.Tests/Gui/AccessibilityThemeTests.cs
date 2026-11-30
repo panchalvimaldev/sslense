@@ -40,7 +40,9 @@ public sealed class AccessibilityThemeTests
             var banner = new System.Windows.Controls.Border { Style = (Style)Application.Current.FindResource("SuccessBanner") };
             var title = new System.Windows.Controls.TextBlock { Style = (Style)Application.Current.FindResource("DetailTitle") };
             var box = new System.Windows.Controls.TextBox();
-            var panel = new System.Windows.Controls.StackPanel { Children = { card, banner, title, box } };
+            // Codex on #92: the progress log's two brushes both became the text colour.
+            var console = new System.Windows.Controls.ListBox { Style = (Style)Application.Current.FindResource("ConsoleList") };
+            var panel = new System.Windows.Controls.StackPanel { Children = { card, banner, title, box, console } };
             AccessibilityTheme.ApplyHighContrast(panel.Resources, highContrast: true);
             var window = new Window { Content = panel, Left = -10000, Top = -10000, Width = 200, Height = 200, ShowActivated = false, ShowInTaskbar = false };
             try
@@ -53,11 +55,43 @@ public sealed class AccessibilityThemeTests
                 Assert.Same(SystemColors.WindowTextBrush, title.Foreground);
                 Assert.Same(SystemColors.WindowBrush, box.Background);
                 Assert.Same(SystemColors.WindowTextBrush, box.Foreground);
+                Assert.Same(SystemColors.WindowBrush, console.Background);
+                Assert.Same(SystemColors.WindowTextBrush, console.Foreground);
             }
             finally
             {
                 window.Close();
             }
+        });
+    }
+
+    /// <summary>
+    /// A style whose background and text brushes become the same system colour in high contrast hides its text, as the
+    /// progress log did (Codex on #92). Each style's own Background and Foreground setters must stay apart.
+    /// </summary>
+    [Fact]
+    public void InHighContrast_NoStyleDrawsTextInItsBackgroundColour()
+    {
+        GuiThread.Run(() =>
+        {
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+            var theme = File.ReadAllText(Path.Combine(root, "src", "SSLense.Gui", "Themes", "DesignSystem.xaml"));
+            string? Brush(string style, string property) => Regex.Match(
+                style, $@"<Setter Property=""{property}"" Value=""\{{(?:Static|Dynamic)Resource (\w+)\}}""") is { Success: true } match
+                ? match.Groups[1].Value
+                : null;
+
+            var clashes = Regex.Matches(theme, @"<Style\b[^>]*>.*?</Style>", RegexOptions.Singleline)
+                .Select(match => Regex.Replace(match.Value, @"<Style.Triggers>.*?</Style.Triggers>|<Setter.Value>.*?</Setter.Value>", string.Empty, RegexOptions.Singleline))
+                .Select(style => (Key: Regex.Match(style, @"x:Key=""(\w+)""").Groups[1].Value, Background: Brush(style, "Background"), Foreground: Brush(style, "Foreground")))
+                .Where(style => style.Background is not null && style.Foreground is not null &&
+                                AccessibilityTheme.HighContrastBrushes.TryGetValue(style.Background, out var background) &&
+                                AccessibilityTheme.HighContrastBrushes.TryGetValue(style.Foreground, out var foreground) &&
+                                ReferenceEquals(background(), foreground()))
+                .Select(style => $"{style.Key}: {style.Background} and {style.Foreground}")
+                .ToArray();
+
+            Assert.Empty(clashes);
         });
     }
 

@@ -45,7 +45,9 @@ public static class AccessibilityTheme
         ["WarningAccentBrush"] = () => SystemColors.WindowTextBrush,
         ["DangerBorderBrush"] = () => SystemColors.WindowTextBrush,
         ["StrongTextBrush"] = () => SystemColors.WindowTextBrush,
-        ["OverlayBrush"] = () => SystemColors.WindowBrush
+        ["OverlayBrush"] = () => SystemColors.WindowBrush,
+        ["ConsoleBackgroundBrush"] = () => SystemColors.WindowBrush,
+        ["ConsoleTextBrush"] = () => SystemColors.WindowTextBrush
     };
 
     /// <summary>
