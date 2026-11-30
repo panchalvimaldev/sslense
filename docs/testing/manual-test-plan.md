@@ -32,8 +32,8 @@ Everything to check by hand before the next release (0.24.0), in one pass. Run i
 | 3 | `SSLense.Cli health` | No failures | ✅ 28 passed, 1 warning (no notifications set up) |
 | 4 | Reinstall 0.23.0 over 0.24.0 | 0.23.0 refuses the newer data (SSL6023) and changes nothing. 0.23.0 itself reports it as invalid JSON (SSL6022) when it meets a value it does not know; fixed from 0.24.0 ([#83](https://github.com/panchalvimaldev/sslense/pull/83)) | ✅ |
 | 5 | Install 0.24.0 again; uninstall; install | `C:\ProgramData\SSLense` kept and used again | ✅ |
-| 6 | On a clean VM, download the MSI in Edge and run it | SmartScreen may warn ("Windows protected your PC"); the README's steps (check the SHA-256, then More info › Run anyway or Unblock) install it |
-| 7 | On a clean VM, run the README's PowerShell download-and-verify commands | The SHA-256 check passes and the installer runs; note whether SmartScreen prompts |
+| 6 | On a clean VM, download the MSI in Edge and run it | SmartScreen may warn ("Windows protected your PC"); the README's steps (check the SHA-256, then More info › Run anyway or Unblock) install it | ✅ v0.24.0 release, on a fresh Windows Server 2022 (EC2): Edge downloaded the MSI with no SmartScreen window; its SHA-256 matched; the interactive install showed the Apache-2.0 license; service Running, version 0.24.0 |
+| 7 | On a clean VM, run the README's PowerShell download-and-verify commands | The SHA-256 check passes and the installer runs; note whether SmartScreen prompts | ✅ v0.24.0 release: the README's block, unchanged, downloaded, verified and installed it |
 
 ## 3. Acceptance checks on real IIS (blocks release)
 
@@ -99,8 +99,8 @@ Run each linked document's steps in order. The count is its number of steps.
 | Feature | Steps | Result |
 |---|---|---|
 | [Accessibility](accessibility.md) — **blocks release** | 7 | ✅ 7/7 (27ec4f9). Step 3 failed on 1f313ee: in High Contrast Black, cards and banners stayed white under white text and the title stayed dark blue, because the theme's styles had taken their brushes before high contrast replaced them; fixed in [#92](https://github.com/panchalvimaldev/sslense/pull/92), which also gave the progress log its own pair of colours (found by Codex). On Server 2022, steps 3-4 applied `hcblack.theme` and `hcwhite.theme` from `C:\Windows\Resources\Ease of Access Themes`, and steps 5 and 7 set `TextScaleFactor` (150, 200); step 7 used a 1366×768 Remote Desktop window |
-| [Dependency scanning and the SBOM](supply-chain.md) | 6 | ✅ 1-4, 6. Step 2: CycloneDX 1.5, SSLense 0.24.0 under Apache-2.0, 51 components, all `pkg:nuget`, none test-only. Step 3 was run locally, not on a pushed branch: Newtonsoft.Json 12.0.3 stopped the restore with NU1903 naming GHSA-5crp-9r3c-p9vr, so CI fails before "Check dependencies" is reached. Step 4: CI run 45411297604 on main. Step 6: Dependabot PRs #68-#76. Step 5 waits for the release |
-| [The winget package](winget.md) | 5 | |
+| [Dependency scanning and the SBOM](supply-chain.md) | 6 | ✅ 6/6. Step 2: CycloneDX 1.5, SSLense 0.24.0 under Apache-2.0, 51 components, all `pkg:nuget`, none test-only. Step 3 was run locally, not on a pushed branch: Newtonsoft.Json 12.0.3 stopped the restore with NU1903 naming GHSA-5crp-9r3c-p9vr, so CI fails before "Check dependencies" is reached. Step 4: CI run 45411297604 on main. Step 6: Dependabot PRs #68-#76. Step 5: the v0.24.0 release has `SSLense-0.24.0-sbom.cdx.json` next to the MSI |
+| [The winget package](winget.md) | 5 | ✅ 5/5 (v0.24.0, fresh Windows Server 2022, winget 1.9). Steps 3 and 5 failed first: winget installed SSLense but could not find it again ("No installed package found"), because the manifest had no ProductCode; fixed in [#99](https://github.com/panchalvimaldev/sslense/pull/99), and the release's winget zip was replaced. From a local folder, winget showed SmartScreen for the MSI on the first install; `winget list` shows `ARP\Machine\…` for a local manifest, as expected. Step 4 upgraded 0.23.0 in place |
 
 ## 5. Compatibility
 
@@ -125,8 +125,8 @@ One check per row: issue a staging certificate, renew it with `--force`, and ope
 
 | # | Check | Result |
 |---|---|---|
-| 1 | Follow the [quick start](../../README.md#quick-start) on a clean server, word for word | |
-| 2 | Follow [moving SSLense to another server](../runbooks/move-or-restore-server.md) from A to B | |
+| 1 | Follow the [quick start](../../README.md#quick-start) on a clean server, word for word | ✅ v0.24.0 on a fresh Windows Server 2022 (server B): installed from the release, opened from the Start menu, issued a staging certificate for a new site with DNS validation, set up notifications and reminders; the README's words matched the app |
+| 2 | Follow [moving SSLense to another server](../runbooks/move-or-restore-server.md) from A to B | ✅ v0.24.0, A to the fresh server B: the export with secrets moved both DNS providers, and their tokens worked on B; `bulk issue` reissued UpgradeDns, with the other 14 rows refused with SSL1001 as their sites were not on B; the key access step was added again; `unmanage` on A stopped its renewal. `C:\` stood in for `D:\`, and the site's own application pool had to be created on B for the key access step |
 | 3 | Every link in [docs/README.md](../README.md) opens | ✅ all 21. Every relative link and section anchor in every Markdown file was checked too: the only broken ones were this plan's rows for features removed in [#88](https://github.com/panchalvimaldev/sslense/pull/88), which this PR removes |
 | 4 | [Known issues](../upgrading.md#known-issues) match what this test found | ✅ Updated in this PR: Route 53 and Cloudflare are now tested; port 80 registration passed; what the test could not cover is listed; the PowerShell 5.1 console's character substitutions are noted |
 
@@ -134,11 +134,11 @@ One check per row: issue a staging certificate, renew it with `--force`, and ope
 
 | | |
 |---|---|
-| Build tested (version, SHA-256) | |
-| Automated tests (CI run link) | |
-| Tested by, dates | |
-| Open ❌ items and their issues | |
-| Decision: release / fix first | |
+| Build tested (version, SHA-256) | 0.24.0, tag `v0.24.0` on `52c9125`; MSI SHA-256 `5ab47ed4658e716ebd33b314cbfd5f268cfe10af2df89ef7e05b3829d7f271ec`. The features were tested on builds 5ffea16 to 976318f, each fix retested on the build that carried it; the clean-server checks ran on the release itself |
+| Automated tests (CI run link) | [CI run 46441367567](https://github.com/panchalvimaldev/sslense/actions/runs/46441367567) on `52c9125`: 1011 passed, none skipped, Pebble included. The [release run](https://github.com/panchalvimaldev/sslense/actions/runs/46443120072) built and tested the same commit again |
+| Tested by, dates | The owner, with Claude Code, November 23 to 30, 2026, on two AWS EC2 Windows Server 2022 servers and Let's Encrypt staging |
+| Open ❌ items and their issues | None. Every failure was fixed and retested: [#82](https://github.com/panchalvimaldev/sslense/pull/82), [#83](https://github.com/panchalvimaldev/sslense/pull/83), [#85](https://github.com/panchalvimaldev/sslense/pull/85), [#86](https://github.com/panchalvimaldev/sslense/pull/86), [#87](https://github.com/panchalvimaldev/sslense/pull/87), [#90](https://github.com/panchalvimaldev/sslense/pull/90), [#91](https://github.com/panchalvimaldev/sslense/pull/91), [#92](https://github.com/panchalvimaldev/sslense/pull/92), [#96](https://github.com/panchalvimaldev/sslense/pull/96), [#97](https://github.com/panchalvimaldev/sslense/pull/97), [#98](https://github.com/panchalvimaldev/sslense/pull/98), [#99](https://github.com/panchalvimaldev/sslense/pull/99). Five features were removed instead ([#88](https://github.com/panchalvimaldev/sslense/pull/88)). Not run (n/a, with reasons above): the environments section 5 lists as n/a, the SQL Server steps, four DNS providers without accounts, web farms, and version notice steps 1-3, which need a release after 0.24.0 |
+| Decision: release / fix first | **Release** 0.24.0 |
 
 After a release decision:
 1. Tag the release.
