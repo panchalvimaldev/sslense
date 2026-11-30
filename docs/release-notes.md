@@ -17,7 +17,9 @@ Tested end to end on Windows Server 2022 with Let's Encrypt staging ([combined t
 
 - **HTTP validation answered by SSLense** on port 80, so a site needs no HTTP binding (`--validation http-self`).
 - **Built-in DNS providers:** Amazon Route 53, Azure DNS, Google Cloud DNS, DigitalOcean and Hetzner, without SDKs.
-- **Certificates for IP addresses.**
+- **Certificates for IP addresses**, also on servers behind NAT.
+- **Internationalized domain names** such as `bücher.example.com`: SSLense uses the ASCII form with the CA and DNS, and the Unicode form in IIS bindings, which IIS needs ([design](design/idn-host-names.md)).
+- **A stopped IIS site** is refused for HTTP validation before anything is ordered (SSL1033), instead of failing with a misleading 404.
 
 ### More places for a certificate
 
