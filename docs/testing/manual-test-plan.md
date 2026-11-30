@@ -108,18 +108,18 @@ One check per row: issue a staging certificate, renew it with `--force`, and ope
 
 | Environment | Result |
 |---|---|
-| Windows Server 2016, IIS 10 | |
-| Windows Server 2019, IIS 10 | |
-| Windows Server 2022, IIS 10 | |
-| Windows Server 2025, IIS 10 | |
-| Windows 11 with IIS (desktop app and CLI) | |
-| Server Core (CLI and service only) | |
-| Behind an HTTP proxy set with `setx /M HTTPS_PROXY` ([requirements](../network-requirements.md)) | |
-| Behind NAT, with port 80 forwarded | |
-| An IPv6-only host name (AAAA record only) | |
-| An internationalized domain name (for example `bücher.<zone>`, as punycode in IIS) | |
-| Text size 175% and a contrast theme on Windows 11 | |
-| A non-English Windows display language (netsh output is translated) | |
+| Windows Server 2016, IIS 10 | n/a: no such server |
+| Windows Server 2019, IIS 10 | n/a: no such server |
+| Windows Server 2022, IIS 10 | ✅ the whole combined test ran on it (AWS EC2) |
+| Windows Server 2025, IIS 10 | n/a: no such server |
+| Windows 11 with IIS (desktop app and CLI) | n/a: not set up |
+| Server Core (CLI and service only) | n/a: no such server |
+| Behind an HTTP proxy set with `setx /M HTTPS_PROXY` ([requirements](../network-requirements.md)) | n/a: no proxy |
+| Behind NAT, with port 80 forwarded | ✅ EC2's public address is not on the server; HTTP validation and IP address certificates work after [#85](https://github.com/panchalvimaldev/sslense/pull/85) |
+| An IPv6-only host name (AAAA record only) | n/a: the server has no IPv6 address |
+| An internationalized domain name (for example `bücher.<zone>`) | ✅ on 976318f, after [#96](https://github.com/panchalvimaldev/sslense/pull/96): on 27ec4f9, `--hosts bücher…` failed with SSL1003. IIS also refused to start a site bound to the `xn--` form, so the plan's "as punycode in IIS" was wrong: IIS needs the Unicode form. SSLense now works in ASCII and writes Unicode bindings. `New-Website` had left the site stopped, which gave a misleading 404; [#97](https://github.com/panchalvimaldev/sslense/pull/97) refuses that case with SSL1033 |
+| Text size 175% and a contrast theme on Windows 11 | ✅ on Windows Server 2022 instead (accessibility steps 3-7: 150% and 200%, both high contrast themes) |
+| A non-English Windows display language (netsh output is translated) | n/a: no language pack installed |
 
 ## 6. Documentation
 
