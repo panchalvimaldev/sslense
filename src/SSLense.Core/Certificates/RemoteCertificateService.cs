@@ -73,7 +73,7 @@ internal sealed partial class RemoteCertificateService(
     public async Task<ManagedCertificate> WatchAsync(string name, string host, int port = 443, CancellationToken cancellationToken = default)
     {
         name = name?.Trim() ?? string.Empty;
-        host = host?.Trim().TrimEnd('.').ToLowerInvariant() ?? string.Empty;
+        host = host is null ? string.Empty : SSLense.Core.DnsValidation.DnsNames.Normalize(host);
         if (!Name().IsMatch(name))
         {
             throw new ArgumentException(ErrorCodes.InvalidCertificateName.Format(

@@ -779,7 +779,7 @@ internal sealed class ImportedCertificateService(
         return normalized;
     }
 
-    private static string NormalizeHost(string host) => host.Trim().TrimEnd('.').ToLowerInvariant();
+    private static string NormalizeHost(string host) => SSLense.Core.DnsValidation.DnsNames.Normalize(host);
 
     private static string Normalize(string thumbprint) => string.Concat(thumbprint.Where(Uri.IsHexDigit)).ToUpperInvariant();
 

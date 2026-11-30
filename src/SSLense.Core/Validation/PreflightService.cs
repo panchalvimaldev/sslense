@@ -30,6 +30,8 @@ internal sealed class PreflightService(
         bool selfHosted,
         CancellationToken cancellationToken = default)
     {
+        // As issuing does: a name typed with "ü" is checked in the ASCII form its IIS binding has.
+        hosts = hosts.Select(SSLense.Core.DnsValidation.DnsNames.Normalize).ToArray();
         if (selfHosted)
         {
             return await CheckSelfHostedAsync(siteName, hosts, cancellationToken).ConfigureAwait(false);
@@ -136,6 +138,7 @@ internal sealed class PreflightService(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.SiteName);
+        request = request with { Hosts = request.Hosts.Select(SSLense.Core.DnsValidation.DnsNames.Normalize).ToArray() };
         if (request.Hosts.Count == 0 && !request.NoSite)
         {
             throw new ArgumentException(ErrorCodes.NoHostNamesGiven.Format("Select at least one host name."), nameof(request));

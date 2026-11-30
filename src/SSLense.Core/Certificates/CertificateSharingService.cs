@@ -333,5 +333,5 @@ internal sealed class CertificateSharingService(
         string.Equals(binding.Protocol, "http", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(binding.Protocol, "https", StringComparison.OrdinalIgnoreCase);
 
-    private static string NormalizeHost(string host) => host.Trim().TrimEnd('.').ToLowerInvariant();
+    private static string NormalizeHost(string host) => SSLense.Core.DnsValidation.DnsNames.Normalize(host);
 }
