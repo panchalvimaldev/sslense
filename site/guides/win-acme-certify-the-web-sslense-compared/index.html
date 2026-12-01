@@ -51,8 +51,8 @@ code{font-family:Consolas,monospace}li{margin:6px 0}footer{padding:36px 0 48px;c
 <tbody>
 <tr><th>How you use it</th><td>Command line, with an interactive menu and options for unattended scripts</td><td>Desktop app with a background service</td><td>Desktop app, command line and a Windows service</td></tr>
 <tr><th>Price</th><td>Free, open source</td><td>Free to evaluate, without feature limits; licences per server, from $59 a year for one server (December 2026)</td><td>Free, open source (Apache-2.0), no limits</td></tr>
-<tr><th>Renewal runs as</th><td>A Windows scheduled task</td><td>Its background service</td><td>Its Windows service, every hour</td></tr>
-<tr><th>Platforms</th><td>Windows</td><td>Windows and Linux</td><td>Windows (IIS)</td></tr>
+<tr><th>Renewal runs as</th><td>A Windows scheduled task (simple-acme on Linux: a cron job)</td><td>Its background service</td><td>Its Windows service, every hour</td></tr>
+<tr><th>Platforms</th><td>win-acme: Windows. simple-acme: Windows, and Linux (beta)</td><td>Windows and Linux</td><td>Windows (IIS)</td></tr>
 <tr><th>Around since</th><td>2015, as letsencrypt-win-simple</td><td>Many years; a long-standing commercial product</td><td>2026</td></tr>
 <tr><th>Support</th><td>Community, on GitHub</td><td>Community, and support with paid licences</td><td>Community, on GitHub</td></tr>
 </tbody>
@@ -80,7 +80,8 @@ code{font-family:Consolas,monospace}li{margin:6px 0}footer{padding:36px 0 48px;c
 <h2>Which should you choose?</h2>
 <ul>
 <li><strong>You like the command line and want the most proven tool:</strong> win-acme or simple-acme.</li>
-<li><strong>You want a graphical app with vendor support,</strong> or need Linux too: Certify The Web.</li>
+<li><strong>You want a graphical app with vendor support:</strong> Certify The Web.</li>
+<li><strong>You also need Linux:</strong> Certify The Web, or simple-acme, whose Linux version is in beta.</li>
 <li><strong>You want a free graphical app and CLI for IIS, on any number of servers,</strong> that checks each site really serves the new certificate, and that also reminds you about certificates you bought: SSLense.</li>
 </ul>
 <p>Whichever you choose, test with Let’s Encrypt staging first, force one renewal while you watch, and keep an expiry alert that does not depend on the renewal tool itself.</p>
