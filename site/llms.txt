@@ -5,13 +5,15 @@
 ## Key pages
 - [Home](https://sslense.com/): what SSLense does, features, command-line examples and FAQ
 - [How to install a free SSL certificate on IIS with Let’s Encrypt](https://sslense.com/guides/install-ssl-iis-lets-encrypt/): step-by-step guide, HTTP to HTTPS redirect, renewal checks and common errors
-- [Source code](https://github.com/panchalvimaldev/sslense): repository, documentation and issue tracker
+- [Documentation](https://docs.sslense.com/): install, quick start, the app, guides, troubleshooting, the CLI and error code reference, and security
+- [Source code](https://github.com/panchalvimaldev/sslense): repository and issue tracker
 - [Releases](https://github.com/panchalvimaldev/sslense/releases): MSI installers with SHA-256 checksums
 
 ## Facts
 - Platform: Windows Server with IIS
 - Certificates: free domain-validated certificates from Let’s Encrypt, using HTTP-01 or DNS-01 validation, including wildcard certificates
-- DNS validation: automatic renewal through Cloudflare, or through a CNAME from any DNS service to a domain on Cloudflare; a manual method for any DNS service, renewed by hand; one wildcard per IIS site for now
+- DNS validation: automatic renewal through Cloudflare, Amazon Route 53, Azure DNS, Google Cloud DNS, DigitalOcean or Hetzner, through acme-dns with one CNAME at any DNS host, or through your own PowerShell script; a manual method for any DNS service, renewed by hand; one certificate can serve several IIS sites
+- Certificate authorities: Let's Encrypt (staging by default) and any ACME certificate authority, such as ZeroSSL, Google Trust Services, SSL.com or Sectigo, with External Account Binding
 - Interfaces: desktop GUI, CLI (SSLense.Cli), and a Windows service that checks hourly
 - Renewal: follows ACME Renewal Information (ARI), with a lifetime-relative fallback
 - Notifications: email through any SMTP server or relay, Microsoft Teams, Slack, Discord, Telegram, ntfy, a heartbeat ping, and the Windows Event Log
@@ -19,5 +21,5 @@
 - Reminders: one daily digest, only when a certificate needs attention, from a configurable number of days before expiry (default 30) until it is renewed; snooze or turn off per certificate; optional weekly summary; an option to keep reminding about automatic certificates until they renew; shows when the next email is due and logs why each certificate was included or skipped
 - Daily checks: report-only pre-flight checks in the 30 days before each automatic renewal, and a comparison of the certificate served on port 443 from the server with the one SSLense expects; problems are reported after two failures in a row
 - License: Apache License 2.0
-- Status: pre-release (0.12.x); releases are not yet code-signed
+- Status: released (0.24.0); releases are not code-signed, and each has a SHA-256 checksum and a software bill of materials
 - Support: GitHub issues; security reports through GitHub private vulnerability reporting
