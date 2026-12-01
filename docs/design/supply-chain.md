@@ -11,6 +11,9 @@ Status: **built** November 20, 2026. Feature 29 of [the delivery plan](../delive
 | Every release | The SBOM is attached to the GitHub release as `SSLense-<version>-sbom.cdx.json`, next to the MSI and its SHA-256 | A vulnerable package stops the release before the MSI is built |
 | Weekly | Dependabot opens pull requests for new NuGet package and GitHub Actions versions | — |
 | Every push to main, and weekly | OpenSSF Scorecard (`.github/workflows/scorecard.yml`) scores the repository's security practices, publishes the score for the README badge, and lists what to improve under Security › Code scanning. Added December 1, 2026 | Never fails a build; findings are advice |
+| Every push and pull request to main, and weekly | CodeQL (`.github/workflows/codeql.yml`) analyses the C#, JavaScript and the workflows without building them; findings under Security › Code scanning. Added December 1, 2026 | Never fails a build; findings are reviewed |
+| Every release, from 0.24.2 | Signed build provenance for the MSI (GitHub artifact attestation, Sigstore), attached as `SSLense-<version>-x64.msi.sigstore.json`. `gh attestation verify <msi> --repo panchalvimaldev/sslense` proves it was built by the release workflow from the tagged commit. Not Authenticode, so SmartScreen is unchanged | The release fails if it cannot be made |
+| Every workflow | Actions are pinned to a commit hash, with the version in a comment, so a moved tag cannot change what runs; Dependabot proposes updates. Write permissions are given per job, only where needed | — |
 
 ## The SBOM
 

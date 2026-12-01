@@ -28,12 +28,21 @@ SSLense is a free, volunteer-run project, and its releases are not signed with a
 
 Windows SmartScreen may warn about an unsigned installer it has not seen often. [Install](/get-started/install/#if-smartscreen-warns) explains what that means and what to do.
 
+**Build provenance,** from the first release after 0.24.1: each MSI comes with a signed statement that it was built by SSLense's release workflow on GitHub, from the tagged source code, and not changed since. It's published as a GitHub attestation and attached to the release as `SSLense-<version>-x64.msi.sigstore.json`. With the [GitHub CLI](https://cli.github.com/), check a downloaded MSI with:
+
+```powershell
+gh attestation verify .\SSLense-<version>-x64.msi --repo panchalvimaldev/sslense
+```
+
+This proves where the file came from. It is not a code-signing certificate, so it doesn't change what SmartScreen shows.
+
 ## Dependencies
 
 - SSLense uses few packages, and none is added without review.
 - Every build checks every package, including the ones they bring in, against the NuGet advisory database, and **fails on any known vulnerability**. A release cannot be built with one.
 - Each release has a **software bill of materials** (CycloneDX), `SSLense-<version>-sbom.cdx.json`, next to the MSI, listing every package the apps ship with and its version.
 - Dependabot proposes updates every week.
+- The build workflows use actions pinned to exact commits, each job gets only the permissions it needs, and every change is scanned with GitHub's CodeQL. The repository's practices are scored by [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/panchalvimaldev/sslense).
 
 ## Report a problem
 
