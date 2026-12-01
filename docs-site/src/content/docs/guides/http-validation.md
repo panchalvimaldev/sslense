@@ -47,7 +47,7 @@ SSLense checks these before ordering anything, so a mistake does not use up the 
 | The site is stopped | SSL1033 | Start the site: IIS gives a stopped site's requests to another site |
 | The file cannot be fetched from this server | SSL1017 | The message says what came back: a 404 means the request reached another site, a 401 or 403 a permission or authentication setting, a 5xx an error in the site |
 | A redirect sends validation requests elsewhere | SSL1031 | SSLense's own [HTTP-to-HTTPS redirect](/guides/day-to-day/#redirect-http-to-https) never does; check other URL Rewrite rules |
-| A CAA record does not allow the certificate authority | shown by **Run checks** | Add the certificate authority to the domain's CAA records, for example `0 issue "letsencrypt.org"` |
+| A CAA record does not allow the certificate authority | the certificate authority's own error, when it validates (only [DNS validation](/guides/dns-validation/#good-to-know) checks CAA beforehand) | Add the certificate authority to the domain's CAA records, for example `0 issue "letsencrypt.org"` |
 
 Every code is explained in the [error codes](/reference/error-codes/).
 
