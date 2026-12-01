@@ -141,7 +141,7 @@
        <Button Content="I have created the records" Command="{Binding ConfirmManualRecordsCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"/>
       </StackPanel>
      </Border>
-     <Border CornerRadius="7" ClipToBounds="True"><ListBox ItemsSource="{Binding ProgressLines}" Height="310" Style="{StaticResource ConsoleList}"/></Border>
+     <Border CornerRadius="7" ClipToBounds="True"><ListBox ItemsSource="{Binding ProgressLines}" Height="310" Style="{StaticResource ConsoleList}" AutomationProperties.Name="Progress"/></Border>
      <Border Style="{StaticResource SuccessBanner}" Margin="0,14,0,0"><TextBlock Text="{Binding ResultMessage}" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap"/></Border>
     </StackPanel>
    </Grid>

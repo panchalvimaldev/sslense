@@ -56,6 +56,8 @@ A due renewal waits for the window, but never when the certificate is close to e
 
 Each certificate has a timeline on its **History** tab, or `SSLense.Cli history --site "Shop"`: issued, renewed (with the certificate it replaced), renewal failed (with the error), rolled back and forward, revoked.
 
+![The History tab: the previous certificate that Roll back would bind again, then the timeline, newest first](/images/app/certificate-history.png)
+
 If a new certificate breaks something, such as a client that pins the old key, or an old device that does not trust the new chain, go back:
 
 - **⋯ › Roll back to the previous certificate…**, or **Roll back…** on the History tab;

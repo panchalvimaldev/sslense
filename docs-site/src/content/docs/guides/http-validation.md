@@ -11,7 +11,11 @@ With HTTP validation, the certificate authority fetches a small file from each h
 
 The usual case: the site has an HTTP binding on port 80 for each host name. SSLense writes the file into the site's folder, with a `web.config` that serves it as plain text.
 
-In the app, choose **Validation › HTTP (port 80)** in **Add certificate › Free and automatic**. From the command line, HTTP is the default:
+In the app, choose **Validation › HTTP (port 80)** in **Add certificate › Free and automatic**, tick the **Host names**, and choose **Continue**; then **Run checks** and **Issue certificate**, as in the [quick start](/get-started/quick-start/). Each host name shows whether it is ready: **HTTP :80 ready** means the site has the port 80 binding it needs, and **Missing HTTP :80 binding** means it does not.
+
+![Step 1 with HTTP chosen: the validation choices, and each host name with HTTP :80 ready](/images/app/issue-host-names.png)
+
+From the command line, HTTP is the default:
 
 ```powershell
 SSLense.Cli preflight --site "Shop" --hosts shop.example.com,www.shop.example.com

@@ -63,7 +63,7 @@
             <Expander Header="Unused certificates" Margin="0,8,0,0" Foreground="{StaticResource BrandBrush}">
                 <StackPanel Margin="0,8,0,0">
                     <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,8"
-                               Text="Certificates in LocalMachineMy that no IIS or HTTP.sys binding and no SSLense certificate uses, and that are expired, test leftovers or replaced by a newer one. Nothing is removed unless you tick it."/>
+                               Text="Certificates in LocalMachine\My that no IIS or HTTP.sys binding and no SSLense certificate uses, and that are expired, test leftovers or replaced by a newer one. Nothing is removed unless you tick it."/>
                     <Button Content="Find unused certificates" Command="{Binding FindUnusedCommand}" HorizontalAlignment="Left"/>
                     <ItemsControl ItemsSource="{Binding UnusedCertificates}" Margin="0,8,0,0">
                         <ItemsControl.ItemTemplate>
