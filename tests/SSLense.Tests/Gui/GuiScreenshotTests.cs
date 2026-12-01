@@ -103,12 +103,39 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
             more.ContextMenu.IsOpen = false;
             Settle();
 
+            // History, with the previous certificate to roll back to.
+            SelectSection(window, "History");
+            WaitFor(() => certificates.Details.CanRollBack);
+            Assert.True(certificates.Details.CanRollBack);
+            Save(window, folder, "05e-history");
+            SelectSection(window, "Status");
+
+            // A certificate shared by two IIS sites.
+            certificates.SelectedCertificate = certificates.Certificates.Single(row => row.Title == "blog.example.com");
+            WaitForDetails(certificates.Details);
+            Assert.True(certificates.Details.ShowSites);
+            SelectSection(window, "Sites");
+            Assert.Equal(2, certificates.Details.SharedSites.Count);
+            Save(window, folder, "05f-sites");
+            SelectSection(window, "Status");
+
             main.SelectedTab = main.Tabs[1];
             Settle();
             var healthChecks = provider.GetRequiredService<HealthViewModel>();
             healthChecks.RunCommand.Execute(null);
             WaitFor(() => healthChecks.Results.Count == 3);
             Save(window, folder, "06-activity");
+
+            // Unused certificates: found, listed with why each can go, nothing removed.
+            var unused = Find<Expander>(window).Single(expander => expander.IsVisible && Equals(expander.Header, "Unused certificates"));
+            unused.IsExpanded = true;
+            Settle();
+            healthChecks.FindUnusedCommand.Execute(null);
+            WaitFor(() => healthChecks.UnusedCertificates.Count == 3);
+            Assert.Equal(3, healthChecks.UnusedCertificates.Count);
+            unused.BringIntoView();
+            Settle();
+            Save(window, folder, "06b-activity-unused");
 
             main.SelectedTab = main.Tabs[2];
             Settle();
@@ -159,6 +186,35 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
                     Assert.True(issue.IssueCommand.CanExecute(null));
                     Save(window, folder, "09c-add-automatic-checks");
                     issue.BackCommand.Execute(null);
+                    Settle();
+
+                    // DNS validation through a provider, with a wildcard among the certificate's names.
+                    issue.UseDnsProvider = true;
+                    issue.CertificateNames = "domain5.co.uk, *.domain5.co.uk";
+                    Settle();
+                    Assert.True(issue.UsesDns);
+                    Find<ScrollViewer>(window).First(viewer => viewer.IsVisible && viewer.ScrollableHeight > 0).ScrollToEnd();
+                    Settle();
+                    Save(window, folder, "09d-add-automatic-dns");
+
+                    // Manual DNS: the records to create, shown while issuing waits for them.
+                    issue.UseDnsManual = true;
+                    Settle();
+                    Assert.True(issue.NextCommand.CanExecute(null));
+                    issue.NextCommand.Execute(null);
+                    Settle();
+                    issue.PreflightCommand.Execute(null);
+                    WaitFor(() => issue.PreflightPassed);
+                    Assert.True(issue.IssueCommand.CanExecute(null));
+                    issue.IssueCommand.Execute(null);
+                    WaitFor(() => issue.ManualRecords.Count == 2);
+                    Assert.Equal(2, issue.ManualRecords.Count);
+                    Find<ScrollViewer>(window).First(viewer => viewer.IsVisible && viewer.ScrollableHeight > 0).ScrollToTop();
+                    Settle();
+                    Save(window, folder, "09e-add-manual-dns");
+                    issue.CancelCommand.Execute(null);
+                    WaitFor(() => !issue.IsBusy);
+                    issue.StartOverCommand.Execute(null);
                     Settle();
                 }
 
@@ -326,7 +382,12 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
         ["05-after-install-section"] = "after-install",
         ["05b-reminders-section"] = "certificate-reminders",
         ["05c-checked"] = "certificate-checked",
+        ["05e-history"] = "certificate-history",
+        ["05f-sites"] = "certificate-sites",
         ["06-activity"] = "activity",
+        ["06b-activity-unused"] = "activity-unused-certificates",
+        ["09d-add-automatic-dns"] = "issue-dns-provider",
+        ["09e-add-manual-dns"] = "issue-manual-dns-records",
         ["07-settings"] = "settings-general",
         ["07b-settings-notifications"] = "settings-notifications",
         ["07e-settings-reminders"] = "settings-reminders",
@@ -424,7 +485,8 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
                 new IisBinding("https", "*", 443, "www.domain3.co.uk", "AA03", "My", true), new IisBinding("http", "*", 80, "www.domain3.co.uk", null, null, false),
                 new IisBinding("http", "*", 80, "www.domain5.co.uk", null, null, false)
             ]),
-            new IisSite(2, "Blog", "Started", @"C:\inetpub\blog", [new IisBinding("http", "*", 80, "blog.example.com", null, null, false)])
+            new IisSite(2, "Blog", "Started", @"C:\inetpub\blog", [new IisBinding("http", "*", 80, "blog.example.com", null, null, false)]),
+            new IisSite(3, "Docs", "Started", @"C:\inetpub\docs", [new IisBinding("https", "*", 443, "docs.example.com", "3F2A", "My", true)])
         ]);
         services.AddSingleton(iis.Object);
         var managedStore = new Mock<IManagedCertificateStore> { DefaultValue = DefaultValue.Mock };
@@ -476,14 +538,51 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
                     }))
                     .Append(new("Challenge folder", true, "The ACME challenge folder is writable."))
                     .ToArray());
+        preflight.Setup(value => value.CheckDnsAsync(It.IsAny<SSLense.Core.Validation.DnsPreflightRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SSLense.Core.Validation.PreflightCheck[]
+            {
+                new("Administrator", true, "SSLense is elevated."),
+                new("Names", true, "domain5.co.uk and *.domain5.co.uk can be validated through DNS."),
+                new("CAA", true, "No CAA record prevents Let's Encrypt from issuing.")
+            });
         services.AddSingleton(preflight.Object);
+        var acme = new Mock<SSLense.Core.Acme.IAcmeService> { DefaultValue = DefaultValue.Mock };
+        acme.Setup(value => value.IssueAsync(It.IsAny<SSLense.Core.Acme.AcmeIssueRequest>(), It.IsAny<IProgress<SSLense.Core.ProgressEvent>>(), It.IsAny<CancellationToken>()))
+            .Returns(async (SSLense.Core.Acme.AcmeIssueRequest request, IProgress<SSLense.Core.ProgressEvent>? _, CancellationToken token) =>
+            {
+                // Manual DNS: SSLense shows the records and waits until they are created, or the issue is cancelled.
+                await request.ConfirmManualDns!(
+                [
+                    new SSLense.Core.DnsValidation.DnsTxtRecord("_acme-challenge.domain5.co.uk", "gfj9Xq...Rg85nM"),
+                    new SSLense.Core.DnsValidation.DnsTxtRecord("_acme-challenge.domain5.co.uk", "LoqXcY...Pw2sA4")
+                ], token);
+                throw new OperationCanceledException(token);
+            });
+        services.AddSingleton(acme.Object);
+        var history = new Mock<ICertificateHistoryService> { DefaultValue = DefaultValue.Mock };
+        history.Setup(value => value.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string name, CancellationToken _) => new CertificateHistoryView(name,
+            [
+                new(Now.AddHours(-5), Guid.Empty, name, CertificateHistoryKind.RenewalFailed, "Let's Encrypt could not reach the site on port 80 (connection timed out)."),
+                new(Now.AddDays(-60), Guid.Empty, name, CertificateHistoryKind.Renewed, "Renewed; replaced 9C1B…44E0.", "3F2A9C0D1E8B7A6C5D4E3F2A1B0C9D8E7F6A5B4C", "9C1B2D3E4F5A6B7C8D9E0F1A2B3C4D5E6F7A44E0"),
+                new(Now.AddDays(-120), Guid.Empty, name, CertificateHistoryKind.Issued, "Issued by Let's Encrypt staging.")
+            ], new RollbackOption(true, $"Roll back binds the previous certificate, valid until {Now.AddDays(-30):d MMM yyyy}, again.", "9C1B2D3E4F5A6B7C8D9E0F1A2B3C4D5E6F7A44E0", Now.AddDays(-30))));
+        services.AddSingleton(history.Object);
+        var cleanup = new Mock<ICertificateCleanupService> { DefaultValue = DefaultValue.Mock };
+        cleanup.Setup(value => value.FindAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new CleanupCandidate("1A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D", "shop.example.com", "(STAGING) Let's Encrypt", Now.AddDays(-40), "Expired, and nothing uses it."),
+            new CleanupCandidate("2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E", "test.example.com", "(STAGING) Let's Encrypt", Now.AddDays(50), "From a test certificate authority, and nothing uses it."),
+            new CleanupCandidate("3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F", "blog.example.com", "(STAGING) Let's Encrypt", Now.AddDays(20), "Replaced by a newer certificate for the same names.")
+        ]);
+        services.AddSingleton(cleanup.Object);
         services.AddSingleton(renewal.Object);
         services.AddSingleton(management.Object);
         services.AddSingleton(reminders.Object);
         services.AddSingleton(deployment.Object);
         services.AddSingleton(health.Object);
 
-        var configured = new HashSet<Type> { typeof(IManagedCertificateStore), typeof(IRenewalService), typeof(ICertificateManagementService), typeof(IReminderService), typeof(IDeploymentService), typeof(IHealthCheckService), typeof(ISettingsService), typeof(SSLense.Core.Notifications.INotificationSettingsService), typeof(IImportedCertificateService), typeof(IPendingRequestStore), typeof(IIisService), typeof(SSLense.Core.Acme.ICertificateAuthorityService), typeof(SSLense.Core.DnsValidation.IDnsProviderService), typeof(SSLense.Core.Validation.IPreflightService) };
+        var configured = new HashSet<Type> { typeof(IManagedCertificateStore), typeof(IRenewalService), typeof(ICertificateManagementService), typeof(IReminderService), typeof(IDeploymentService), typeof(IHealthCheckService), typeof(ISettingsService), typeof(SSLense.Core.Notifications.INotificationSettingsService), typeof(IImportedCertificateService), typeof(IPendingRequestStore), typeof(IIisService), typeof(SSLense.Core.Acme.ICertificateAuthorityService), typeof(SSLense.Core.DnsValidation.IDnsProviderService), typeof(SSLense.Core.Validation.IPreflightService), typeof(SSLense.Core.Acme.IAcmeService), typeof(ICertificateHistoryService), typeof(ICertificateCleanupService) };
         var coreServices = typeof(MainViewModel).Assembly.GetTypes()
             .Where(type => type.Namespace == typeof(MainViewModel).Namespace && type.IsClass && !type.IsAbstract)
             .SelectMany(type => type.GetConstructors())
@@ -507,7 +606,13 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
         Record("Main", "www.domain1.co.uk", 40, CertificateSource.Imported),
         Record("Main/www.domain2.co.uk", "www.domain2.co.uk", 60, CertificateSource.Imported),
         Record("Main/www.domain3.co.uk", "www.domain3.co.uk", 9, CertificateSource.Imported),
-        Record("Blog", "blog.example.com", 52, CertificateSource.Acme) with { CertificateNames = ["blog.example.com", "www.blog.example.com"] },
+        // DNS-validated, so it can be shared: the Docs site uses it too.
+        Record("Blog", "blog.example.com", 52, CertificateSource.Acme) with
+        {
+            CertificateNames = ["example.com", "*.example.com"],
+            ValidationMethod = SSLense.Core.Config.ValidationMethod.Dns01Provider,
+            AdditionalTargets = [new CertificateTarget("Docs", ["docs.example.com"])]
+        },
         Record("Shop", "shop.example.com", 26, CertificateSource.Acme) with
         {
             LastRenewalAttempt = Now.AddHours(-5),
@@ -532,5 +637,5 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
             [ManagedCertificateNames.IisSiteOf(record.SiteName)],
             [$"{Now.AddDays(-10):yyyy-MM-dd HH:mm} Checked: https://{record.Hosts[0]} serves the expected certificate."],
             AuthorityName: record.Source == CertificateSource.Imported ? "Another provider" : "Let's Encrypt staging",
-            Source: record.Source);
+            Source: record.Source, AdditionalTargets: record.AdditionalTargets);
 }

@@ -21,7 +21,14 @@ Set up a provider first: see [DNS providers](/guides/dns-providers/).
 
 ## Issue a certificate
 
-In **Add certificate › Free and automatic**, choose **Validation › DNS provider (wildcards, automatic renewal)**. SSLense picks the provider whose zone contains the names.
+In the app:
+
+1. Choose **Add certificate › Free and automatic**, and the **IIS site**.
+2. Under **Validation**, choose **DNS provider (wildcards, automatic renewal)**. SSLense picks the provider whose zone contains the names.
+3. For a wildcard, fill in **Certificate names**, for example `example.com, *.example.com`. Left empty, the certificate covers the host names you tick.
+4. Under **Host names**, tick the real IIS bindings the certificate is for, and choose **Continue**. Step 2 is the same as for HTTP: **Run checks**, then **Issue certificate**.
+
+![Step 1 with DNS provider chosen: a wildcard among the certificate names, and the host names ready for DNS validation](/images/app/issue-dns-provider.png)
 
 From the command line, `--names` lists what the certificate covers, and `--hosts` lists the real IIS bindings to manage:
 
@@ -48,6 +55,10 @@ Then issue with `--validation dns` and a provider for `example.net`. If your DNS
 ## Manual DNS
 
 With `--validation dns-manual`, or **DNS manual (any DNS service)** in the app, SSLense shows each record, waits for you to create it, and checks it is visible.
+
+In the app, after **Issue certificate**, step 3 shows each record's **Name** and **Value**. Create every one at your DNS service, even when two have the same name, then choose **I have created the records**. SSLense checks they are visible for up to 5 minutes before asking the certificate authority to validate. Keep the window open meanwhile.
+
+![Step 3 with manual DNS: two TXT records to create, with the same name and different values, and I have created the records](/images/app/issue-manual-dns-records.png)
 
 **A manual certificate cannot renew automatically.** Each renewal needs new records, so the daily digest reminds you, with the command to run; in the app, select the certificate and choose **Renew by hand**. With certificate lifetimes getting shorter, that becomes frequent work, so CNAME delegation is usually better.
 

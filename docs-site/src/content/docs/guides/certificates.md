@@ -7,13 +7,17 @@ description: Certificates for several sites, several certificates on one site, b
 
 A certificate that uses DNS validation, such as `*.example.com`, can serve several IIS sites that renew together. Issue it for the first site, then share it. Sharing orders nothing from the certificate authority.
 
+In the app, select the certificate and open its **Sites** tab, which lists the sites using it. Open **Add a site**, choose the **IIS site**, and choose **Add site**. **Host names (optional)** can stay empty, to use every named binding on the site that the certificate covers. If SSLense already manages another certificate for that site, also tick **Replace the site's own certificate**. **Stop managing** on a site's row is the same as `share remove`.
+
+![The Sites tab of a wildcard certificate used by the Blog and Docs sites, with Add a site](/images/app/certificate-sites.png)
+
+From the command line:
+
 ```powershell
 SSLense.Cli issue --site "Shop" --email ops@example.com --validation dns --names "*.example.com,example.com" --hosts "shop.example.com,example.com"
 SSLense.Cli share add --from "Shop" --to "Blog" --hosts "blog.example.com"
 SSLense.Cli share remove --site "Blog"
 ```
-
-In the app, use the certificate's **Sites** tab.
 
 - **`share add`** without `--hosts` uses every named binding on the site that the certificate covers. If SSLense already manages another certificate for that site, add `--replace-existing`.
 - **`share remove`** stops managing that site and leaves its binding as it is, so the site keeps working until the certificate expires.

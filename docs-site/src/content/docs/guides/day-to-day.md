@@ -22,6 +22,8 @@ SSLense.Cli redirect off --site "Shop"
 
 Old certificates pile up in `LocalMachine\My`. **Activity › Unused certificates › Find unused certificates** lists those that nothing uses **and** that are expired, from a test certificate authority, or replaced by a newer certificate for the same names. Tick the ones to remove and choose **Remove ticked…**.
 
+![Activity, Unused certificates: three found, each with why it can go, and nothing removed until ticked](/images/app/activity-unused-certificates.png)
+
 ```powershell
 SSLense.Cli cleanup list
 SSLense.Cli cleanup remove --thumbprint <thumbprint>,<thumbprint> --yes
