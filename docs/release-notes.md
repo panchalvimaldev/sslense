@@ -2,7 +2,7 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
-## 0.24.1 (not yet released)
+## 0.24.1 (December 1, 2026)
 
 A small update to 0.24.0, which uses the same data files. Install it over 0.24.0.
 
