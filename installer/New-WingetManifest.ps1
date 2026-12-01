@@ -30,12 +30,15 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $identifier = 'panchalvimal.SSLense'
-$manifestVersion = '1.6.0'
+$manifestVersion = '1.28.0'
 $msi = "SSLense-$Version-x64.msi"
 $url = "https://github.com/panchalvimaldev/sslense/releases/download/v$Version/$msi"
 
 if (-not $Sha256) {
-    $line = (Invoke-WebRequest "$url.sha256" -UseBasicParsing).Content.Trim()
+    # Windows PowerShell 5.1 returns a file served as application/octet-stream as bytes, PowerShell 7 as text.
+    $content = (Invoke-WebRequest "$url.sha256" -UseBasicParsing).Content
+    if ($content -is [byte[]]) { $content = [System.Text.Encoding]::ASCII.GetString($content) }
+    $line = $content.Trim()
     $Sha256 = ($line -split '\s+')[0]
     if ($Sha256 -notmatch '^[0-9A-Fa-f]{64}$') { throw "The published $msi.sha256 does not start with a SHA-256: '$line'." }
 }

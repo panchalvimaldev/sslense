@@ -13,7 +13,7 @@ winget upgrade panchalvimal.SSLense
 
 ## How the manifests are made
 
-- **The script:** `installer/New-WingetManifest.ps1 -Version <x.y.z>` writes the three files of winget's multi-file format (version, installer and en-US locale, schema 1.6.0) under `artifacts/winget/manifests/p/panchalvimal/SSLense/<version>/`.
+- **The script:** `installer/New-WingetManifest.ps1 -Version <x.y.z>` writes the three files of winget's multi-file format (version, installer and en-US locale, schema 1.28.0, which winget-pkgs asks for) under `artifacts/winget/manifests/p/panchalvimal/SSLense/<version>/`.
   - It reads the MSI's SHA-256 from the `.sha256` file published with the release, so the manifest matches exactly what users download.
 - **Every release:** the release workflow runs the script with the SHA-256 it has just computed and the MSI it has just built, and attaches `SSLense-<version>-winget.zip` to the release.
 - **The installer entry:**
