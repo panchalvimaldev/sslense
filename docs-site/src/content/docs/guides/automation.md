@@ -70,10 +70,25 @@ Get-SslenseHistory -Site "Shop"
 | `Get-SslenseCertificate` | The managed certificates |
 | `Get-SslenseSite` | IIS sites and their bindings |
 | `Get-SslenseHistory` | A certificate's timeline |
-| `Test-SslenseHealth` | The health check |
+| `Test-SslenseHealth` | The health check: one finding per check |
 | `Invoke-SslenseRenewal` | Renews one certificate or all due; supports `-WhatIf` |
 | `Undo-SslenseCertificate` | Rolls back to the previous certificate; supports `-WhatIf` |
 | `Export-SslenseConfig`, `Import-SslenseConfig` | Settings export and import |
-| `Invoke-Sslense` | Any other CLI command, with its JSON result |
+| `Invoke-Sslense` | Any other CLI command, with its whole JSON result |
 
-Commands return objects. A failure throws, with the SSL code in `$Error[0].Exception.Data['ErrorCode']`.
+### When something fails
+
+Most commands **throw** when the CLI fails, with the SSL code in `$Error[0].Exception.Data['ErrorCode']`. Two do not, so check their result:
+
+- **`Invoke-Sslense` returns the result** with `Succeeded`, `ExitCode` and `ErrorCode`, and throws only with `-ThrowOnError`:
+
+  ```powershell
+  Invoke-Sslense renew --site "Shop" -ThrowOnError
+  ```
+
+- **`Test-SslenseHealth` returns the findings** and never throws for a failed check. Each finding has `Name`, `Status` (`Pass`, `Warning` or `Fail`), `Message` and `Fix`:
+
+  ```powershell
+  $failed = Test-SslenseHealth | Where-Object Status -eq 'Fail'
+  if ($failed) { $failed | Format-Table Name, Message, Fix; exit 1 }
+  ```
