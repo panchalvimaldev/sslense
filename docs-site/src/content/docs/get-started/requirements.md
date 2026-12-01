@@ -9,7 +9,7 @@ description: The Windows versions, IIS features, permissions and network access 
 - **Administrator** rights, for the app and the command line. The renewal service runs as LocalSystem.
 - **Nothing else to install.** The MSI includes everything SSLense needs; no separate .NET installation.
 
-SSLense is tested on Windows Server 2022. Other versions are supported but were not part of the last release test; see [known issues](https://github.com/panchalvimaldev/sslense/blob/main/docs/upgrading.md#known-issues).
+SSLense is tested on Windows Server 2022. Other versions are supported but were not part of the last release test; see [known issues](/reference/upgrading/#known-issues).
 
 ## For HTTP validation
 
@@ -29,4 +29,4 @@ The certificate authority reads a TXT record that SSLense creates in your DNS.
 
 ## Outbound access
 
-The server must reach the certificate authority (for Let's Encrypt, `acme-v02.api.letsencrypt.org`) over HTTPS, and your DNS provider's API when you use DNS validation. The full list, including proxies, is in the [network requirements](https://github.com/panchalvimaldev/sslense/blob/main/docs/network-requirements.md).
+The server must reach the certificate authority (for Let's Encrypt, `acme-v02.api.letsencrypt.org`) over HTTPS, and your DNS provider's API when you use DNS validation. The full list, including proxies, is in the [network requirements](/reference/network/).

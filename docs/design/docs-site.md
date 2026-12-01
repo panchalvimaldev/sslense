@@ -70,8 +70,10 @@ The README shrinks to what a GitHub visitor needs: what SSLense is, a screenshot
 ## How it is built
 
 - **Workflow `docs.yml`:** on every push to `main` that touches `docs-site/`, `docs/errors.md` or the CLI, it builds the site and publishes it to Pages. Pull requests build it too, so a broken link or page fails before merge.
-- **Generated pages:** a small step writes the CLI reference from the CLI's own help, and copies the error catalogue in. They are generated in the build, not committed, so there is one source of truth.
-- **Checks:** the build fails on a broken internal link; the CLI and error pages are compared with the code in CI.
+- **Generated pages, built in phase 4:** `docs/cli.md` is written by the CLI from its own command tree (a hidden `write-cli-reference` command, `src/SSLense.Cli/CliReference.cs`), and `docs/errors.md` from the error catalogue, as before. Both are committed, and a test fails when either no longer matches the code, so CI catches drift; `SSLENSE_UPDATE_CLI_DOCS=1` and `SSLENSE_UPDATE_ERROR_DOCS=1` rewrite them. The site builds on Linux, where the Windows CLI cannot run, so it copies the committed files rather than generating them.
+- **Shared pages:** `scripts/prepare.mjs` copies the CLI reference, the error codes, the network requirements, upgrading and the release notes from `docs/` into the site at every build. Links between them go to the site's pages, and other relative links to the files on GitHub. Each page's edit link points at its source in `docs/`.
+- **Exact characters:** typographic quotes and dashes are off, so `--names` is never turned into a dash in text copied from a page.
+- **Checks:** the CLI and error pages are compared with the code in CI. Internal links and anchors were checked by hand for phases 3 and 4; an automatic check in the workflow is still to come.
 - **Screenshots:** the GUI tests already render the app's screens; the guides use those images.
 
 ## Phases

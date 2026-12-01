@@ -3,3 +3,9 @@ dist/
 .astro/
 # Copied from docs/images at build time (scripts/prepare.mjs).
 public/images/
+# Copied from docs/ at build time (scripts/prepare.mjs); edit them there.
+src/content/docs/reference/cli.md
+src/content/docs/reference/error-codes.md
+src/content/docs/reference/network.md
+src/content/docs/reference/upgrading.md
+src/content/docs/reference/release-notes.md

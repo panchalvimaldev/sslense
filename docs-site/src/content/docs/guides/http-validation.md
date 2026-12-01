@@ -45,7 +45,7 @@ SSLense checks these before ordering anything, so a mistake does not use up the 
 | A redirect sends validation requests elsewhere | SSL1031 | SSLense's own [HTTP-to-HTTPS redirect](/guides/day-to-day/#redirect-http-to-https) never does; check other URL Rewrite rules |
 | A CAA record does not allow the certificate authority | shown by **Run checks** | Add the certificate authority to the domain's CAA records, for example `0 issue "letsencrypt.org"` |
 
-Every code is explained in the [error codes](https://github.com/panchalvimaldev/sslense/blob/main/docs/errors.md).
+Every code is explained in the [error codes](/reference/error-codes/).
 
 ## Behind a load balancer, CDN or NAT
 
