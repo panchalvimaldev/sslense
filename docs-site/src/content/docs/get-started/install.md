@@ -10,7 +10,7 @@ SSLense is installed from one MSI, which contains the desktop app, the command l
 This downloads the MSI, checks it against the SHA-256 published with the release, and only then starts the installer. Run it in PowerShell as Administrator, with the version you want:
 
 ```powershell
-$version = '0.24.0'   # the release to install
+$version = '0.24.1'   # the release to install
 $ProgressPreference = 'SilentlyContinue'   # Windows PowerShell downloads far faster without the progress bar
 $base = "https://github.com/panchalvimaldev/sslense/releases/download/v$version"
 $msi = Join-Path $env:TEMP "SSLense-$version-x64.msi"
@@ -49,9 +49,9 @@ Once SSLense is published in the winget repository, `winget install sslense` ins
 ### Silent installs
 
 ```powershell
-msiexec /i SSLense-0.24.0-x64.msi /qn                  # silent
-msiexec /i SSLense-0.24.0-x64.msi /qn START_SERVICE=0  # silent, service installed but not started
-msiexec /x SSLense-0.24.0-x64.msi /qn                  # silent uninstall
+msiexec /i SSLense-0.24.1-x64.msi /qn                  # silent
+msiexec /i SSLense-0.24.1-x64.msi /qn START_SERVICE=0  # silent, service installed but not started
+msiexec /x SSLense-0.24.1-x64.msi /qn                  # silent uninstall
 ```
 
 Before upgrading from an earlier version, read [upgrading](/reference/upgrading/): some versions rewrite the data files, and the previous version cannot read them afterwards.
