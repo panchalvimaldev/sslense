@@ -23,6 +23,10 @@ export default defineConfig({
 			},
 			lastUpdated: true,
 			customCss: ['./src/styles/sslense.css'],
+			components: {
+				// Adds the sslense.com menu beside the GitHub icon.
+				SocialIcons: './src/components/SocialIcons.astro',
+			},
 			sidebar: [
 				{
 					label: 'Get started',

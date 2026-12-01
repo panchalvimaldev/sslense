@@ -1,0 +1,54 @@
+---
+// The main website's menu (sslense.com), before Starlight's own icons, so readers can get back to it.
+// Starlight shows this component in the header on wide screens and at the foot of the menu on narrow ones.
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+
+const website = 'https://sslense.com';
+const links = [
+	{ label: 'Home', href: `${website}/` },
+	{ label: 'Features', href: `${website}/#features` },
+	{ label: 'How it works', href: `${website}/#how` },
+	{ label: 'FAQ', href: `${website}/#faq` },
+];
+---
+
+<nav class="website" aria-label="sslense.com">
+	{links.map(({ label, href }) => <a {href}>{label}</a>)}
+	<a class="download" href="https://github.com/panchalvimaldev/sslense/releases/latest">Download</a>
+</nav>
+<Default />
+
+<style>
+	.website {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.75rem 1rem;
+		font-size: var(--sl-text-sm);
+	}
+	.website a {
+		white-space: nowrap;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+	}
+	.website a:hover {
+		color: var(--sl-color-white);
+	}
+	.website a.download {
+		color: var(--sl-color-black);
+		background: var(--sl-color-text-accent);
+		border-radius: 0.4rem;
+		padding: 0.3rem 0.75rem;
+		font-weight: 600;
+	}
+	.website a.download:hover {
+		color: var(--sl-color-black);
+		background: var(--sl-color-white);
+	}
+	/* Between the menu breakpoint and a wide screen, keep only Home and Download beside the search box. */
+	@media (min-width: 50rem) and (max-width: 72rem) {
+		.website a:not(:first-child):not(.download) {
+			display: none;
+		}
+	}
+</style>
