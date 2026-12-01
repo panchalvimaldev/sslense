@@ -687,7 +687,7 @@ static async Task<int> AdoptAsync(IImportedCertificateService service, string si
     {
         var record = await service.AdoptAsync(site, thumbprint, token).ConfigureAwait(false);
         Console.WriteLine($"Now monitoring certificate {record.Thumbprint} for '{record.SiteName}' ({string.Join(", ", record.Hosts)}).");
-        Console.WriteLine($"Issued by {record.Issuer ?? "unknown"}; expires {record.NotAfter:yyyy-MM-dd}. Reminders are sent 30, 14, 7, and 1 days before.");
+        Console.WriteLine($"Issued by {record.Issuer ?? "unknown"}; expires {record.NotAfter:yyyy-MM-dd}. {ReminderNote()}");
         return 0;
     }
     catch (Exception exception)
@@ -837,11 +837,15 @@ static async Task<int> ImportPfxAsync(
     }
 }
 
+// The daily digest starts at the days set under Settings › Reminders (30 by default) and repeats until the certificate is
+// replaced; the fixed 30, 14, 7 and 1 days of early versions are gone (docs/design/expiry-reminders.md).
+static string ReminderNote() => "The daily digest reminds you before it expires, until it is replaced; 'SSLense.Cli reminders show' shows when.";
+
 static void PrintImportResult(ImportResult result)
 {
     var record = result.Certificate;
     Console.WriteLine($"SUCCESS: certificate {record.Thumbprint} installed and bound for '{record.SiteName}' ({string.Join(", ", record.Hosts)}).");
-    Console.WriteLine($"Issued by {record.Issuer ?? "unknown"}; expires {record.NotAfter:yyyy-MM-dd}. SSLense will remind you 30, 14, 7, and 1 days before.");
+    Console.WriteLine($"Issued by {record.Issuer ?? "unknown"}; expires {record.NotAfter:yyyy-MM-dd}. {ReminderNote()}");
     foreach (var note in result.Notes)
     {
         Console.WriteLine($"Note: {note}");
