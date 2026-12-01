@@ -18,6 +18,14 @@ export default defineConfig({
 			social: [
 				{ icon: 'github', label: 'SSLense on GitHub', href: 'https://github.com/panchalvimaldev/sslense' },
 			],
+			// Link previews (Open Graph and X): the website's image, the right size for both.
+			head: [
+				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://sslense.com/og-image.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'SSLense: free SSL certificates for IIS, installed and renewed automatically.' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://sslense.com/og-image.png' } },
+			],
 			editLink: {
 				baseUrl: 'https://github.com/panchalvimaldev/sslense/edit/main/docs-site/',
 			},
