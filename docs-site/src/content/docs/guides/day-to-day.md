@@ -62,4 +62,10 @@ SSLense.Cli bulk issue --file C:\certs.csv
 
 **Activity › Run checks**, or `SSLense.Cli health`, checks the service, permissions, IIS, each certificate, DNS, port 80, and each certificate authority in use, and says what to do about anything wrong. The header shows the latest result.
 
+![Activity: the health checks, with problems first and what to do about each](/images/app/activity.png)
+
+To check one certificate, select it and choose **Check**: SSLense connects to each of its domains and compares the certificate served with this one.
+
+![A certificate after Check: the site serves the expected certificate](/images/app/certificate-checked.png)
+
 For a bug report, **Activity › Create bundle**, or `SSLense.Cli diagnostics`, writes a diagnostic bundle with secrets removed. Tick the option to replace site names, host names and site folders with placeholders before posting it in public.

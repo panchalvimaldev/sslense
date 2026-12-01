@@ -7,6 +7,12 @@ description: Use ZeroSSL, Google Trust Services, Sectigo or any ACME certificate
 
 Let's Encrypt staging and production are built in. SSLense also issues and renews automatically from any certificate authority that speaks ACME, including the ACME services of commercial providers. Add it once, under **Settings › Certificate authorities**, then choose it as the **Certificate authority** in **Add certificate**, or use `--ca`.
 
+In the app, open **Add a certificate authority**, choose it under **Certificate authority** (for one with no preset, give a **Name** and its **ACME directory URL**), fill in the **EAB key ID** and **EAB HMAC key** if it needs them, and choose **Add certificate authority**. **Test** reads its directory without creating an account.
+
+![Settings, Certificate authorities: Let's Encrypt staging and production built in, ZeroSSL and Google Trust Services added with EAB](/images/app/settings-certificate-authorities.png)
+
+From the command line:
+
 ```powershell
 SSLense.Cli ca add --preset zerossl --eab      # asks for the EAB key ID, then the HMAC key
 SSLense.Cli ca add --name "Internal CA" --directory https://acme.internal.example/directory

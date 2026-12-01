@@ -3,7 +3,11 @@ title: DNS providers
 description: Connect SSLense to Cloudflare, Route 53, Azure DNS, Google Cloud DNS, DigitalOcean, Hetzner, acme-dns, or your own script.
 ---
 
-A DNS provider lets SSLense publish validation records in one zone. In the app, use **Settings › DNS providers**. Credentials are typed without echo, never passed as command-line arguments, and encrypted on the server with Windows DPAPI.
+A DNS provider lets SSLense publish validation records in one zone. In the app, use **Settings › DNS providers**: open **Add a DNS provider**, choose the **Service**, fill in the fields it shows, and choose **Add provider**. **Test** adds and removes a TXT record. Credentials are typed without echo, never passed as command-line arguments, and encrypted on the server with Windows DPAPI.
+
+![Settings, DNS providers: a Cloudflare zone, a script, and acme-dns with the CNAME to create](/images/app/settings-dns-providers.png)
+
+From the command line:
 
 ```powershell
 SSLense.Cli dns list

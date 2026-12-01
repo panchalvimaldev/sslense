@@ -32,9 +32,17 @@ Failed renewals are retried on a saved schedule, which survives restarts:
 
 You are notified on the third failure and about once a day after that, and at once for a rate limit. Existing bindings stay as they are when a renewal fails.
 
+In the app, a failing certificate is marked red in the list and shows the error on its **Status** tab. Fix the cause, then choose **Renew now**; **Activity** has the full log.
+
+![A certificate whose renewal failed: Let's Encrypt could not reach the site on port 80](/images/app/certificate-renewal-failed.png)
+
 ## Maintenance windows
 
-To keep renewals, and the service restarts their deployment steps may do, out of working hours, set a window under **Settings › General**, or:
+To keep renewals, and the service restarts their deployment steps may do, out of working hours, set a window under **Settings › General**: tick **Renew automatically only during a maintenance window**, choose the days and hours, and choose **Save maintenance window**.
+
+![Settings, General: the maintenance window's days and hours, in server time](/images/app/settings-general.png)
+
+From the command line:
 
 ```powershell
 SSLense.Cli window set --days weekdays --from 1 --to 5     # server time; --from 22 --to 4 runs past midnight

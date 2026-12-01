@@ -147,6 +147,19 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
                     Find<ScrollViewer>(window).First(viewer => viewer.IsVisible && viewer.ScrollableHeight > 0).ScrollToEnd();
                     Settle();
                     Save(window, folder, "09b-add-automatic-hosts");
+
+                    // Step 2: the account, the CA and the checks, which must pass before Issue certificate is enabled.
+                    var issue = provider.GetRequiredService<IssueCertificateViewModel>();
+                    Assert.True(issue.NextCommand.CanExecute(null));
+                    issue.NextCommand.Execute(null);
+                    Settle();
+                    Assert.True(issue.IsStepTwo);
+                    issue.PreflightCommand.Execute(null);
+                    WaitFor(() => issue.PreflightPassed);
+                    Assert.True(issue.IssueCommand.CanExecute(null));
+                    Save(window, folder, "09c-add-automatic-checks");
+                    issue.BackCommand.Execute(null);
+                    Settle();
                 }
 
             }
@@ -289,8 +302,56 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
         bitmap.Render(content);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = File.Create(Path.Combine(folder, name + ".png"));
-        encoder.Save(file);
+        using (var file = File.Create(Path.Combine(folder, name + ".png")))
+        {
+            encoder.Save(file);
+        }
+
+        // The documentation site's screenshots (docs-site/), written on request, as docs/cli.md and docs/errors.md are.
+        if (Environment.GetEnvironmentVariable("SSLENSE_UPDATE_SCREENSHOTS") == "1" && DocumentationImages.TryGetValue(name, out var documented))
+        {
+            var images = Path.Combine(RepositoryRoot(), "docs", "images", "app");
+            Directory.CreateDirectory(images);
+            File.Copy(Path.Combine(folder, name + ".png"), Path.Combine(images, documented + ".png"), overwrite: true);
+        }
+    }
+
+    /// <summary>The screens the documentation shows, by the name each has in docs/images/app.</summary>
+    private static readonly IReadOnlyDictionary<string, string> DocumentationImages = new Dictionary<string, string>
+    {
+        ["01-certificates-summary"] = "certificates",
+        ["02-certificate-bought-due"] = "certificate-bought",
+        ["03-certificate-renewal-failed"] = "certificate-renewal-failed",
+        ["04-certificate-section"] = "certificate-details",
+        ["05-after-install-section"] = "after-install",
+        ["05b-reminders-section"] = "certificate-reminders",
+        ["05c-checked"] = "certificate-checked",
+        ["06-activity"] = "activity",
+        ["07-settings"] = "settings-general",
+        ["07b-settings-notifications"] = "settings-notifications",
+        ["07e-settings-reminders"] = "settings-reminders",
+        ["07c-settings-authorities"] = "settings-certificate-authorities",
+        ["07d-settings-dns"] = "settings-dns-providers",
+        ["08-add-certificate"] = "add-certificate",
+        ["09-add-automatic"] = "issue-step-1",
+        ["09b-add-automatic-hosts"] = "issue-host-names",
+        ["09c-add-automatic-checks"] = "issue-step-2",
+        ["10-add-file"] = "add-from-file",
+        ["11-add-request"] = "add-request",
+        ["12-add-watch"] = "add-watch",
+        ["13-install-renewal"] = "install-renewal",
+        ["14-install-renewal-confirm"] = "install-renewal-confirm"
+    };
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "SSLense.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("The repository root was not found.");
     }
 
     /// <summary>The view models as the app registers them, with sample certificates behind them.</summary>
@@ -404,13 +465,25 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
             new HealthCheckResult("Notifications", HealthStatus.Warning, "No email or chat channel is set up.", "Add one in Settings, Notifications, and send a test.")
         ]);
         health.Setup(value => value.RunQuickAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var preflight = new Mock<SSLense.Core.Validation.IPreflightService> { DefaultValue = DefaultValue.Mock };
+        preflight.Setup(value => value.CheckAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string site, IReadOnlyList<string> hosts, CancellationToken _) =>
+                new SSLense.Core.Validation.PreflightCheck[] { new("Administrator", true, "SSLense is elevated."), new("IIS site", true, $"IIS site '{site}' was found.") }
+                    .Concat(hosts.SelectMany(host => new SSLense.Core.Validation.PreflightCheck[]
+                    {
+                        new($"HTTP binding: {host}", true, "Port 80 binding is configured."),
+                        new($"HTTP reachability: {host}", true, "Host responded with HTTP 200.")
+                    }))
+                    .Append(new("Challenge folder", true, "The ACME challenge folder is writable."))
+                    .ToArray());
+        services.AddSingleton(preflight.Object);
         services.AddSingleton(renewal.Object);
         services.AddSingleton(management.Object);
         services.AddSingleton(reminders.Object);
         services.AddSingleton(deployment.Object);
         services.AddSingleton(health.Object);
 
-        var configured = new HashSet<Type> { typeof(IManagedCertificateStore), typeof(IRenewalService), typeof(ICertificateManagementService), typeof(IReminderService), typeof(IDeploymentService), typeof(IHealthCheckService), typeof(ISettingsService), typeof(SSLense.Core.Notifications.INotificationSettingsService), typeof(IImportedCertificateService), typeof(IPendingRequestStore), typeof(IIisService), typeof(SSLense.Core.Acme.ICertificateAuthorityService), typeof(SSLense.Core.DnsValidation.IDnsProviderService) };
+        var configured = new HashSet<Type> { typeof(IManagedCertificateStore), typeof(IRenewalService), typeof(ICertificateManagementService), typeof(IReminderService), typeof(IDeploymentService), typeof(IHealthCheckService), typeof(ISettingsService), typeof(SSLense.Core.Notifications.INotificationSettingsService), typeof(IImportedCertificateService), typeof(IPendingRequestStore), typeof(IIisService), typeof(SSLense.Core.Acme.ICertificateAuthorityService), typeof(SSLense.Core.DnsValidation.IDnsProviderService), typeof(SSLense.Core.Validation.IPreflightService) };
         var coreServices = typeof(MainViewModel).Assembly.GetTypes()
             .Where(type => type.Namespace == typeof(MainViewModel).Namespace && type.IsClass && !type.IsAbstract)
             .SelectMany(type => type.GetConstructors())
