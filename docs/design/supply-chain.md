@@ -10,6 +10,7 @@ Status: **built** November 20, 2026. Feature 29 of [the delivery plan](../delive
 | Every CI run | The same script writes a CycloneDX 1.5 SBOM, kept as the run's `sbom` artifact | — |
 | Every release | The SBOM is attached to the GitHub release as `SSLense-<version>-sbom.cdx.json`, next to the MSI and its SHA-256 | A vulnerable package stops the release before the MSI is built |
 | Weekly | Dependabot opens pull requests for new NuGet package and GitHub Actions versions | — |
+| Every push to main, and weekly | OpenSSF Scorecard (`.github/workflows/scorecard.yml`) scores the repository's security practices, publishes the score for the README badge, and lists what to improve under Security › Code scanning. Added December 1, 2026 | Never fails a build; findings are advice |
 
 ## The SBOM
 
