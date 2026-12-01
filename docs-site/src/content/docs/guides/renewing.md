@@ -36,6 +36,16 @@ In the app, a failing certificate is marked red in the list and shows the error 
 
 ![A certificate whose renewal failed: Let's Encrypt could not reach the site on port 80](/images/app/certificate-renewal-failed.png)
 
+### Expiry alerts
+
+Expiry is watched separately from renewal, so you are still told if renewal itself is broken. Each alert is sent once per certificate, at points that scale with its lifetime:
+
+| Alert | 90-day certificate | 45-day certificate | 6-day certificate |
+|---|---|---|---|
+| Expires soon (a sixth of its lifetime, at most 14 days) | 14 days left | 7.5 days left | 1 day left |
+| Expires very soon (an eighteenth, at most 3 days) | 3 days left | 2.5 days left | 8 hours left |
+| Expired | at expiry | at expiry | at expiry |
+
 ## Maintenance windows
 
 To keep renewals, and the service restarts their deployment steps may do, out of working hours, set a window under **Settings › General**: tick **Renew automatically only during a maintenance window**, choose the days and hours, and choose **Save maintenance window**.

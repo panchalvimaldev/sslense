@@ -4,7 +4,7 @@ From another ACME client, from certificates bought and installed by hand, or fro
 
 ## 1. Look at what is there
 
-- **Certificates bound in IIS:** **Add certificate › already in IIS**, or `SSLense.Cli discover`, lists the certificates IIS sites use. Adopt each one, with **Adopt** or `adopt --site`. SSLense then watches it, reminds you before it expires and checks that it is served, without changing anything.
+- **Certificates bound in IIS:** **Add certificate › It's already installed in IIS**, or `SSLense.Cli discover`, lists the certificates IIS sites use. Watch each one, with **Watch** or `adopt --site`. SSLense then watches it, reminds you before it expires and checks that it is served, without changing anything.
 - **Certificates on other machines** (load balancers, appliances): `SSLense.Cli watch --host <name>`.
 - **Unused certificates left by the old tool:** Activity › Unused certificates lists expired, test and replaced certificates that nothing uses. Remove them only after the move.
 
@@ -30,7 +30,7 @@ For each site:
 ## Certificates you buy
 
 Certificates from a commercial CA without ACME stay with that CA:
-1. Adopt them, or install them with **Add certificate › a certificate you bought**.
+1. Adopt them, or install them with **Add certificate › I bought it and have the file**.
 2. When one is due, create the request with `csr --site`.
 3. Complete it with the provider's files (`complete`).
 

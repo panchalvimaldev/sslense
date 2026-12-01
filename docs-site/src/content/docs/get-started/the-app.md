@@ -29,6 +29,7 @@ Choose a certificate to see it. Its sections are tabs:
 | **Reminders** | Reminders for this certificate: on, snoozed, or off. See [reminders](/guides/notifications/) |
 | **After install** | [Deployment steps](/guides/deployment-steps/) that run after every install and renewal |
 | **History** | Issued, renewed, failed, rolled back: see [history and rollback](/guides/renewing/#history-and-rollback) |
+| **Sites** | For a certificate that can be shared, or is used by several sites: those sites, and **Add a site**. See [one certificate on several sites](/guides/certificates/#one-certificate-on-several-sites) |
 
 ![A certificate whose renewal failed: the Status section explains why and what to do](/images/app/certificate-renewal-failed.png)
 
@@ -82,5 +83,9 @@ The items ending in **…** say what will happen and ask first.
 | **Certificate authorities** | ZeroSSL, Google, Sectigo or any ACME CA | [Certificate authorities](/guides/certificate-authorities/) |
 | **DNS providers** | Cloudflare, Route 53, Azure DNS and others | [DNS providers](/guides/dns-providers/) |
 | **Service** | The renewal service, which checks and renews every hour: **Restart**, **Start**, **Stop**, only when troubleshooting | |
+
+## Keyboard, Narrator and zoom
+
+The app works with the keyboard alone and with Narrator, follows Windows high contrast themes and text size, and zooms with **Ctrl+Plus**, **Ctrl+Minus** and **Ctrl+0**.
 
 Everything in the app can also be done from the command line: see the [CLI reference](/reference/cli/).
