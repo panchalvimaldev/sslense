@@ -30,7 +30,7 @@ Fix the first check that fails, then run them again. `HTTP reachability` runs fr
 | **The site has no HTTP binding for the host** (SSL1003), or requests reach another site | In IIS Manager, add an **http** binding on port **80** for each host name to the site, and remove conflicting bindings on other sites. Or tick **SSLense answers the challenge itself** ([HTTP validation](/guides/http-validation/#without-a-port-80-binding-sslense-answers)) |
 | **A proxy, CDN or tunnel answers the challenge:** a 404, a redirect, a sign-in page or unrelated content | Forward `/.well-known/acme-challenge/` to the IIS site over HTTP, keep the host header, and bypass authentication, rewriting and caching for that path. With Cloudflare, a **Proxied** record resolves to Cloudflare, not the server: set it to **DNS only**, or use DNS validation |
 | **A 404 or unexpected content** | Check the binding, the host header a tunnel sends, authentication, URL Rewrite rules, MVC routing and cached responses for `/.well-known/acme-challenge/<token>` |
-| **A CAA record blocks the certificate authority** | The message names the record to add. For a wildcard, an `issuewild` record takes priority over `issue` |
+| **A CAA record blocks the certificate authority** | With HTTP validation, the certificate authority's error says so when it validates. Add it to the domain's CAA records, for example `0 issue "letsencrypt.org"`. With DNS validation, SSLense finds this before validation, and the message names the record to add. For a wildcard, an `issuewild` record takes priority over `issue` |
 
 More in [HTTP validation](/guides/http-validation/#things-that-stop-http-validation).
 
