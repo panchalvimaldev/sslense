@@ -6,6 +6,10 @@ export default defineConfig({
 	site: 'https://docs.sslense.com',
 	// No analytics and nothing sent to third parties: search runs in the reader's browser.
 	telemetry: false,
+	markdown: {
+		// Exact characters: typographic quotes and dashes would turn --names into –names in text copied from a page.
+		smartypants: false,
+	},
 	integrations: [
 		starlight({
 			title: 'SSLense',
@@ -43,6 +47,17 @@ export default defineConfig({
 						{ label: 'Notifications and reminders', slug: 'guides/notifications' },
 						{ label: 'Day-to-day tools', slug: 'guides/day-to-day' },
 						{ label: 'Automation', slug: 'guides/automation' },
+					],
+				},
+				{
+					label: 'Reference',
+					items: [
+						{ label: 'Command line', slug: 'reference/cli' },
+						{ label: 'Error codes', slug: 'reference/error-codes' },
+						{ label: 'Data and settings', slug: 'reference/data' },
+						{ label: 'Network requirements', slug: 'reference/network' },
+						{ label: 'Upgrading and known issues', slug: 'reference/upgrading' },
+						{ label: 'Release notes', slug: 'reference/release-notes' },
 					],
 				},
 			],

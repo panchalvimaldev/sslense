@@ -93,8 +93,10 @@ finally
 static async Task<int> RunAsync(IServiceProvider services, RootCommand rootCommand, ParseResult parseResult)
 {
     // Help, version, and parse errors need neither elevation nor state recovery.
+    // Writing the command reference only writes a file, so it needs neither as well (docs/design/docs-site.md).
     var runsCommand = parseResult.Errors.Count == 0 &&
         parseResult.CommandResult.Command != rootCommand &&
+        parseResult.CommandResult.Command.Name != CliReference.CommandName &&
         parseResult.Action is not System.CommandLine.Help.HelpAction;
     if (runsCommand)
     {
@@ -168,7 +170,7 @@ static RootCommand CreateRootCommand(IServiceProvider services)
     };
     var noSiteOption = new Option<string?>("--no-site")
     {
-        Description = "Issue a certificate with no IIS site, under this name, for Remote Desktop, SQL Server, or other services its deployment steps hand it to. Needs --names and DNS validation."
+        Description = "Issue a certificate with no IIS site, under this name, for Remote Desktop, SQL Server, or other services its deployment steps hand it to. Needs --names, and DNS validation or --validation http-self."
     };
     var hostsOption = new Option<string?>("--hosts")
     {
@@ -439,6 +441,9 @@ static RootCommand CreateRootCommand(IServiceProvider services)
     rootCommand.Subcommands.Add(CreateWatchCommand(services));
     rootCommand.Subcommands.Add(CreateRedirectCommand(services));
     AddImportedCertificateCommands(rootCommand, services);
+
+    // Last, so it sees every command above. Hidden: it writes docs/cli.md (docs/design/docs-site.md).
+    rootCommand.Subcommands.Add(CliReference.Create(rootCommand));
 
     return rootCommand;
 }

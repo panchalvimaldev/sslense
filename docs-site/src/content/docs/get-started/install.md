@@ -54,4 +54,4 @@ msiexec /i SSLense-0.24.0-x64.msi /qn START_SERVICE=0  # silent, service install
 msiexec /x SSLense-0.24.0-x64.msi /qn                  # silent uninstall
 ```
 
-Before upgrading from an earlier version, read [upgrading](https://github.com/panchalvimaldev/sslense/blob/main/docs/upgrading.md): some versions rewrite the data files, and the previous version cannot read them afterwards.
+Before upgrading from an earlier version, read [upgrading](/reference/upgrading/): some versions rewrite the data files, and the previous version cannot read them afterwards.
