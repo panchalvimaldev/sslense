@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>win-acme vs Certify The Web vs SSLense: Let’s Encrypt Clients for IIS Compared | SSLense</title>
+<meta name="description" content="An honest comparison of three Let’s Encrypt (ACME) clients for Windows IIS: win-acme and simple-acme, Certify The Web, and SSLense. Interface, price, renewal and what each does best.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://sslense.com/guides/win-acme-certify-the-web-sslense-compared/">
+<meta name="theme-color" content="#0b2545">
+<meta property="og:site_name" content="SSLense">
+<meta property="og:type" content="article">
+<meta property="og:title" content="win-acme vs Certify The Web vs SSLense: Let’s Encrypt clients for IIS compared">
+<meta property="og:description" content="Interface, price, renewal and what each does best, written by the SSLense author and kept factual.">
+<meta property="og:url" content="https://sslense.com/guides/win-acme-certify-the-web-sslense-compared/">
+<meta property="og:image" content="https://sslense.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "win-acme vs Certify The Web vs SSLense: Let’s Encrypt clients for IIS compared", "description": "A comparison of three ACME clients for Windows IIS: interface, price, renewal and what each does best.", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "author": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/"}, "publisher": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/", "logo": {"@type": "ImageObject", "url": "https://sslense.com/apple-touch-icon.png"}}, "mainEntityOfPage": "https://sslense.com/guides/win-acme-certify-the-web-sslense-compared/", "image": "https://sslense.com/og-image.png"}</script>
+<style>
+:root{--bg:#fff;--surface:#f3f7fa;--text:#0b2545;--muted:#52627a;--line:#dbe4ec;--accent:#0f9e90}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1b2e;--surface:#112640;--text:#eaf2fa;--muted:#9db0c6;--line:#1f3a5a;--accent:#2dd4bf}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.7 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--accent)}.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+header{padding:18px 0;border-bottom:1px solid var(--line)}header a{text-decoration:none;color:var(--text);font-size:22px;font-weight:800}header span{font-weight:400;color:var(--accent)}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.2;margin:32px 0 8px}h2{font-size:26px;margin:40px 0 8px}h3{font-size:19px;margin:24px 0 4px}
+.meta{color:var(--muted);font-size:14px}.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:20px 0}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:14px;line-height:1.5}
+code{font-family:Consolas,monospace}li{margin:6px 0}footer{padding:36px 0 48px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:48px}
+.table{overflow-x:auto;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--surface)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a href="/">SSL<span>ense</span></a></header>
+<main>
+<article>
+<p class="meta"><a href="/">Home</a> › Guides</p>
+<h1>win-acme vs Certify The Web vs SSLense: Let’s Encrypt clients for IIS compared</h1>
+<p class="meta">Updated December 1, 2026 · About 5 minutes</p>
+<p>If you run IIS and want free certificates from Let’s Encrypt, three Windows clients come up most often. All three issue and renew certificates automatically and bind them in IIS. They differ in how you use them, what they cost and what they focus on.</p>
+
+<div class="box"><strong>A note on bias:</strong> this page is written by the author of SSLense. It sticks to facts each project states about itself, says where the others are stronger, and links to their sites so you can check. If something here is out of date or unfair, please <a href="https://github.com/panchalvimaldev/sslense/issues">open an issue</a> and it will be corrected.</div>
+
+<h2>At a glance</h2>
+<div class="table">
+<table>
+<thead><tr><th></th><th>win-acme / simple-acme</th><th>Certify The Web</th><th>SSLense</th></tr></thead>
+<tbody>
+<tr><th>How you use it</th><td>Command line, with an interactive menu and options for unattended scripts</td><td>Desktop app with a background service</td><td>Desktop app, command line and a Windows service</td></tr>
+<tr><th>Price</th><td>Free, open source</td><td>Free to evaluate, without feature limits; licences per server, from $59 a year for one server (December 2026)</td><td>Free, open source (Apache-2.0), no limits</td></tr>
+<tr><th>Renewal runs as</th><td>A Windows scheduled task</td><td>Its background service</td><td>Its Windows service, every hour</td></tr>
+<tr><th>Platforms</th><td>Windows</td><td>Windows and Linux</td><td>Windows (IIS)</td></tr>
+<tr><th>Around since</th><td>2015, as letsencrypt-win-simple</td><td>Many years; a long-standing commercial product</td><td>2026</td></tr>
+<tr><th>Support</th><td>Community, on GitHub</td><td>Community, and support with paid licences</td><td>Community, on GitHub</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>win-acme and simple-acme</h2>
+<p><a href="https://www.win-acme.com/">win-acme</a> is the long-standing free ACME client for Windows, used on a very large number of servers. Its main developer now works on <a href="https://simple-acme.com/">simple-acme</a>, which began as a continuation of win-acme; recent win-acme releases are built from the same code, with ZeroSSL as the default certificate authority. Check both projects’ pages for which suits you.</p>
+<p><strong>Where it is strongest:</strong> maturity and breadth. It has a very wide range of plugins for DNS providers, certificate stores and installation targets, it scripts well, and many guides and answers online assume it. If you are comfortable on the command line and want the most proven option, it is an excellent choice.</p>
+
+<h2>Certify The Web</h2>
+<p><a href="https://certifytheweb.com/">Certify The Web</a> is a polished desktop app for managing certificates, with a background service for renewals. You can evaluate it for free without feature limits; for continued use it is licensed per server, from $59 a year for one server with unlimited certificates, or monthly through Microsoft Azure (as listed on its <a href="https://certifytheweb.com/register">pricing page</a> in December 2026).</p>
+<p><strong>Where it is strongest:</strong> a mature graphical app with a wide range of DNS providers and deployment tasks, Linux as well as Windows, and a company behind it offering support. If you want a graphical tool with vendor support and the licence fits your budget, it is a strong choice.</p>
+
+<h2>SSLense</h2>
+<p><a href="https://sslense.com/">SSLense</a> is newer, and focused on IIS administrators. What it puts first:</p>
+<ul>
+<li><strong>Checking what is really served.</strong> After every install and renewal it connects to each host name over HTTPS and confirms the new certificate is served; if not, the previous binding is put back. Every certificate keeps a history with one-click rollback.</li>
+<li><strong>Certificates you bought.</strong> It creates requests (CSRs) with a key that never leaves the server, installs what the provider sends with the same checks, watches certificates already in IIS, and sends one daily reminder digest before any of them expire.</li>
+<li><strong>Safe defaults.</strong> Let’s Encrypt staging by default, pre-checks before anything is ordered, and an error code with advice for every error.</li>
+<li><strong>Both an app and a CLI</strong>, with <code>--json</code> on every command and a PowerShell module, free for any number of servers and certificates.</li>
+</ul>
+<p><strong>Where it is weaker today:</strong> it is young, with a much smaller user base and fewer DNS providers than the others (Cloudflare, Route 53, Azure DNS, Google Cloud DNS, DigitalOcean, Hetzner, acme-dns and scripts), it runs on Windows only, and its releases are not code-signed yet.</p>
+
+<h2>Which should you choose?</h2>
+<ul>
+<li><strong>You like the command line and want the most proven tool:</strong> win-acme or simple-acme.</li>
+<li><strong>You want a graphical app with vendor support,</strong> or need Linux too: Certify The Web.</li>
+<li><strong>You want a free graphical app and CLI for IIS, on any number of servers,</strong> that checks each site really serves the new certificate, and that also reminds you about certificates you bought: SSLense.</li>
+</ul>
+<p>Whichever you choose, test with Let’s Encrypt staging first, force one renewal while you watch, and keep an expiry alert that does not depend on the renewal tool itself.</p>
+
+<div class="box"><strong>Try SSLense:</strong> <a href="https://docs.sslense.com/get-started/install/">install</a> it and follow the <a href="https://docs.sslense.com/get-started/quick-start/">quick start</a>; your first certificate comes from Let’s Encrypt staging, so nothing you try can hit a rate limit.</div>
+</article>
+</main>
+<footer>SSLense is open source under the Apache License 2.0, an independent project not affiliated with or endorsed by Let’s Encrypt, the Internet Security Research Group, win-acme, simple-acme or Certify The Web. Product names belong to their owners. <a href="/">Home</a> · <a href="https://docs.sslense.com/">Documentation</a> · <a href="https://github.com/panchalvimaldev/sslense">GitHub</a> · <a href="https://github.com/panchalvimaldev/sslense/releases">Download</a></footer>
+</div>
+</body>
+</html>

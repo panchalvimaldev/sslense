@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to install a free SSL certificate on IIS with Let’s Encrypt", "description": "Step-by-step guide to getting a free Let’s Encrypt SSL certificate onto a Windows IIS site, redirecting HTTP to HTTPS, and keeping it renewed.", "datePublished": "2026-10-28", "dateModified": "2026-10-28", "author": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/"}, "publisher": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/", "logo": {"@type": "ImageObject", "url": "https://sslense.com/apple-touch-icon.png"}}, "mainEntityOfPage": "https://sslense.com/guides/install-ssl-iis-lets-encrypt/", "image": "https://sslense.com/og-image.png"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to install a free SSL certificate on IIS with Let’s Encrypt", "description": "Step-by-step guide to getting a free Let’s Encrypt SSL certificate onto a Windows IIS site, redirecting HTTP to HTTPS, and keeping it renewed.", "datePublished": "2026-10-28", "dateModified": "2026-12-01", "author": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/"}, "publisher": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/", "logo": {"@type": "ImageObject", "url": "https://sslense.com/apple-touch-icon.png"}}, "mainEntityOfPage": "https://sslense.com/guides/install-ssl-iis-lets-encrypt/", "image": "https://sslense.com/og-image.png"}</script>
 <style>
 :root{--bg:#fff;--surface:#f3f7fa;--text:#0b2545;--muted:#52627a;--line:#dbe4ec;--accent:#0f9e90}
 @media (prefers-color-scheme:dark){:root{--bg:#0b1b2e;--surface:#112640;--text:#eaf2fa;--muted:#9db0c6;--line:#1f3a5a;--accent:#2dd4bf}}
@@ -38,7 +38,7 @@ code{font-family:Consolas,monospace}li{margin:6px 0}footer{padding:36px 0 48px;c
 <article>
 <p class="meta"><a href="/">Home</a> › Guides</p>
 <h1>How to install a free SSL certificate on IIS with Let’s Encrypt</h1>
-<p class="meta">Updated October 28, 2026 · About 8 minutes</p>
+<p class="meta">Updated December 1, 2026 · About 8 minutes</p>
 <p>You can secure a Windows IIS website with a free, trusted certificate from Let’s Encrypt. You need an ACME client on the server to request the certificate, bind it to your site and renew it automatically. This guide covers the prerequisites, the setup steps, the HTTP to HTTPS redirect and the errors people hit most often.</p>
 
 <div class="box"><strong>Short version:</strong> point your domain at the server, make sure the IIS site has a port 80 binding with the real host name, open ports 80 and 443, run an ACME client as Administrator (such as win-acme, Certify The Web or SSLense), confirm the new HTTPS binding works, then redirect HTTP to HTTPS and check that renewal is scheduled.</div>
@@ -57,11 +57,11 @@ code{font-family:Consolas,monospace}li{margin:6px 0}footer{padding:36px 0 48px;c
 <h2>Step 2: Request and install the certificate</h2>
 <p>Choose an ACME client that runs on Windows:</p>
 <ul>
-<li><strong>win-acme</strong> is a free command-line client with a guided menu.</li>
-<li><strong>Certify The Web</strong> is a GUI client with a free tier. Check its licence terms for commercial use.</li>
+<li><strong>win-acme</strong> (and its continuation, simple-acme) is a free command-line client with a guided menu.</li>
+<li><strong>Certify The Web</strong> is a GUI client you can evaluate for free, then license per server.</li>
 <li><strong>SSLense</strong> is a free, open-source GUI and CLI tool built for IIS, with automatic renewal and rollback if a new binding does not work.</li>
 </ul>
-<p>Whichever you use, run it as Administrator, select your IIS site and host names, and enter an email address for expiry notices. The client proves you control the domain, downloads the certificate, imports it into the Windows certificate store and adds an HTTPS binding on port 443.</p>
+<p>For how they differ, see <a href="/guides/win-acme-certify-the-web-sslense-compared/">win-acme vs Certify The Web vs SSLense</a>. Whichever you use, run it as Administrator, select your IIS site and host names, and enter an email address for expiry notices. The client proves you control the domain, downloads the certificate, imports it into the Windows certificate store and adds an HTTPS binding on port 443.</p>
 <p>Tip: if you are testing, use the Let’s Encrypt staging environment first. It avoids rate limits, although staging certificates are not trusted by browsers.</p>
 
 <h2>Step 3: Test the HTTPS site</h2>
