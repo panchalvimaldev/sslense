@@ -28,9 +28,22 @@ public sealed class DnsScriptTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_root))
+        // A script stopped by a test can hold its folder for a moment after it exits, as seen in CI after
+        // Runner_Cancellation_StopsTheScript. Try for a few seconds, then leave the temporary folder rather than fail the test.
+        for (var attempt = 1; Directory.Exists(_root); attempt++)
         {
-            Directory.Delete(_root, recursive: true);
+            try
+            {
+                Directory.Delete(_root, recursive: true);
+            }
+            catch (IOException) when (attempt < 10)
+            {
+                Thread.Sleep(500);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                return;
+            }
         }
     }
 
