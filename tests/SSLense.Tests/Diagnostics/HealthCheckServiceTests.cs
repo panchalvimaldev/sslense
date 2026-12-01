@@ -16,6 +16,24 @@ public sealed class HealthCheckServiceTests
 {
     private const string Thumbprint = "6533D7B01A1F3C4BDF85551F375A3EFC4BD45F5F";
 
+    [Theory]
+    [InlineData(null, null, HealthStatus.Pass, "no newer release was found")]
+    [InlineData("0.24.1", null, HealthStatus.Warning, "SSL9007")]
+    [InlineData(null, "GitHub refused the check.", HealthStatus.Warning, "could not check for a newer release. GitHub refused the check.")]
+    public async Task RunAsync_SSLenseVersion_TellsCouldNotCheck_FromUpToDate(string? latest, string? problem, HealthStatus expected, string message)
+    {
+        var updates = new Mock<IUpdateCheckService>();
+        updates.SetupGet(value => value.CurrentVersion).Returns("0.24.0");
+        updates.Setup(value => value.IsOnAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        updates.Setup(value => value.CheckWithReasonAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new UpdateCheckResult(
+            latest is null ? null : new UpdateInfo("0.24.0", latest, new Uri($"https://github.com/x/releases/tag/v{latest}"), false), problem));
+
+        var version = Assert.Single(await CreateService(updates: updates.Object).RunAsync(), result => result.Name == "SSLense version");
+
+        Assert.Equal(expected, version.Status);
+        Assert.Contains(message, version.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task RunAsync_HealthyServer_PassesTheCertificateAndServiceChecks()
     {
@@ -192,7 +210,8 @@ public sealed class HealthCheckServiceTests
         Mock<IIisService>? iis = null,
         Mock<IHostResolver>? resolver = null,
         HttpStatusCode acmeStatus = HttpStatusCode.OK,
-        string? servedProblem = null)
+        string? servedProblem = null,
+        IUpdateCheckService? updates = null)
     {
         certificate ??= Certificate();
         config ??= new AppConfig
@@ -249,7 +268,8 @@ public sealed class HealthCheckServiceTests
             new HttpClient(new StubHandler(acmeStatus)),
             CertificateAuthorityRegistry.BuiltInOnly,
             pending.Object,
-            served.Object);
+            served.Object,
+            updates: updates);
     }
 
     /// <summary>Answers every request locally, so the test never contacts Let's Encrypt.</summary>

@@ -98,10 +98,16 @@ internal sealed class HealthCheckService(
             {
                 await Check("SSLense version", async () => !await updates.IsOnAsync(cancellationToken).ConfigureAwait(false)
                     ? Pass("SSLense version", $"{updates.CurrentVersion}; the check for newer releases is off.")
-                    : await updates.CheckAsync(cancellationToken).ConfigureAwait(false) is { } update
-                        ? new HealthCheckResult("SSLense version", HealthStatus.Warning,
-                            ErrorCodes.UpdateAvailable.Format($"SSLense {update.LatestVersion} is available; this is {update.CurrentVersion}."), update.ReleaseUrl.ToString())
-                        : Pass("SSLense version", $"{updates.CurrentVersion}; no newer release was found.")).ConfigureAwait(false);
+                    : await updates.CheckWithReasonAsync(cancellationToken).ConfigureAwait(false) switch
+                    {
+                        { Update: { } update } => new HealthCheckResult("SSLense version", HealthStatus.Warning,
+                            ErrorCodes.UpdateAvailable.Format($"SSLense {update.LatestVersion} is available; this is {update.CurrentVersion}."), update.ReleaseUrl.ToString()),
+                        // Not knowing is not the same as up to date, so it is said, as a warning that never fails the check.
+                        { Problem: { } problem } => new HealthCheckResult("SSLense version", HealthStatus.Warning,
+                            $"{updates.CurrentVersion}; could not check for a newer release. {problem}",
+                            "Allow HTTPS to github.com and api.github.com, or turn the check off under Settings › General."),
+                        _ => Pass("SSLense version", $"{updates.CurrentVersion}; no newer release was found.")
+                    }).ConfigureAwait(false);
             }
 
             await Check("Administrator", () => Task.FromResult(CheckElevation())).ConfigureAwait(false);

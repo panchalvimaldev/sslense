@@ -2,6 +2,22 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
+## 0.24.1 (not yet released)
+
+A small update to 0.24.0, which uses the same data files. Install it over 0.24.0.
+
+### Fixed
+
+- **The new-version notice behind a VPN, proxy or shared company address.** GitHub's API answers only 60 requests an hour from each address, and where many people share one, others use them up. SSLense then said "No newer release was found." It now asks GitHub's release page instead, which has no such limit. If neither answers, `version` says "Could not check for a newer release" and why, and the health check warns, instead of reporting that nothing is newer ([design](design/version-notice.md)).
+- **Narrator** can now name the progress list while a certificate is being issued.
+- **Activity › Unused certificates** names the certificate store correctly, `LocalMachine\My`.
+
+### Also
+
+- **Documentation** is now at [docs.sslense.com](https://docs.sslense.com), with the app's steps and screenshots for every task.
+- **Updated:** Serilog.Extensions.Hosting 11.0.0.
+- **winget:** the manifest made with each release includes the MSI's product code, so winget can tell an installed SSLense apart.
+
 ## 0.24.0 (November 30, 2026)
 
 Tested end to end on Windows Server 2022 with Let's Encrypt staging ([combined test](testing/manual-test-plan.md)). Read [upgrading.md](upgrading.md) first: this version rewrites the state files, and 0.23 cannot read them afterwards.

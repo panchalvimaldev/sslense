@@ -1913,13 +1913,16 @@ static Command CreateVersionCommand(IServiceProvider services)
         var updates = services.GetRequiredService<SSLense.Core.Diagnostics.IUpdateCheckService>();
         Console.WriteLine($"SSLense {updates.CurrentVersion}");
         var on = await updates.IsOnAsync(token).ConfigureAwait(false);
-        var available = on ? await updates.CheckAsync(token).ConfigureAwait(false) : null;
-        CliJson.Data = new { Version = updates.CurrentVersion, CheckOn = on, Available = available };
+        var result = on ? await updates.CheckWithReasonAsync(token).ConfigureAwait(false) : new SSLense.Core.Diagnostics.UpdateCheckResult(null);
+        var available = result.Update;
+        CliJson.Data = new { Version = updates.CurrentVersion, CheckOn = on, Available = available, CheckProblem = result.Problem };
         Console.WriteLine(!on
             ? "The check for newer releases is off (Settings › General)."
             : available is { } update
                 ? $"SSLense {update.LatestVersion}{(update.IsPrerelease ? " (preview)" : string.Empty)} is available: {update.ReleaseUrl}"
-                : "No newer release was found.");
+                : result.Problem is { } problem
+                    ? $"Could not check for a newer release. {problem}"
+                    : "No newer release was found.");
         return 0;
     });
     return command;

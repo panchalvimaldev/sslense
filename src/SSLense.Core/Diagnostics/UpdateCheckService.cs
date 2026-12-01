@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
@@ -9,6 +10,12 @@ namespace SSLense.Core.Diagnostics;
 public sealed record UpdateInfo(string CurrentVersion, string LatestVersion, Uri ReleaseUrl, bool IsPrerelease);
 
 /// <summary>
+/// What a check found: a newer release, nothing newer (both null), or that GitHub could not be asked
+/// (<paramref name="Problem"/>), so "could not check" is never shown as "nothing newer".
+/// </summary>
+public sealed record UpdateCheckResult(UpdateInfo? Update, string? Problem = null);
+
+/// <summary>
 /// Tells the administrator when a newer SSLense is published (docs/design/version-notice.md). It reads the project's
 /// releases on GitHub, never downloads or installs anything, and can be turned off in Settings.
 /// </summary>
@@ -16,6 +23,9 @@ public interface IUpdateCheckService
 {
     /// <summary>The newer release, or null when this one is current, the check is off, or GitHub cannot be reached.</summary>
     Task<UpdateInfo?> CheckAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The same check, saying why when GitHub could not be asked. With the check off, nothing is asked and nothing is found.</summary>
+    Task<UpdateCheckResult> CheckWithReasonAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Whether the check is on (Settings › General), so "nothing newer" can be told apart from "not checked".</summary>
     Task<bool> IsOnAsync(CancellationToken cancellationToken = default);
@@ -27,6 +37,12 @@ public interface IUpdateCheckService
 internal sealed class UpdateCheckService : IUpdateCheckService, IDisposable
 {
     internal const string ReleasesUrl = "https://api.github.com/repos/panchalvimaldev/sslense/releases?per_page=20";
+
+    /// <summary>
+    /// GitHub's web address for the newest full release, which redirects to its tag. It is not subject to the API's limit of
+    /// 60 requests an hour for each address, which is soon used up behind a VPN, proxy or company network that many share.
+    /// </summary>
+    internal const string LatestReleaseUrl = "https://github.com/panchalvimaldev/sslense/releases/latest";
 
     private readonly IConfigStore _configStore;
     private readonly HttpClient _httpClient;
@@ -51,26 +67,47 @@ internal sealed class UpdateCheckService : IUpdateCheckService, IDisposable
     public async Task<bool> IsOnAsync(CancellationToken cancellationToken = default) =>
         (await _configStore.LoadAsync(cancellationToken).ConfigureAwait(false)).CheckForUpdates;
 
-    public async Task<UpdateInfo?> CheckAsync(CancellationToken cancellationToken = default)
+    public async Task<UpdateInfo?> CheckAsync(CancellationToken cancellationToken = default) =>
+        (await CheckWithReasonAsync(cancellationToken).ConfigureAwait(false)).Update;
+
+    public async Task<UpdateCheckResult> CheckWithReasonAsync(CancellationToken cancellationToken = default)
     {
         if (!await IsOnAsync(cancellationToken).ConfigureAwait(false))
         {
-            return null;
+            return new UpdateCheckResult(null);
         }
 
+        var current = Parse(CurrentVersion);
+        var (fromApi, apiProblem) = await AskApiAsync(current, cancellationToken).ConfigureAwait(false);
+        if (apiProblem is null)
+        {
+            return new UpdateCheckResult(fromApi);
+        }
+
+        // Only a notice: when the API cannot answer, the release page can, and if neither can, say so rather than
+        // "nothing newer". It never gets in the way of anything else.
+        var (fromPage, pageProblem) = await AskReleasePageAsync(current, cancellationToken).ConfigureAwait(false);
+        return pageProblem is null
+            ? new UpdateCheckResult(fromPage)
+            : new UpdateCheckResult(null, $"{apiProblem} The release page could not be read either: {pageProblem}");
+    }
+
+    /// <summary>Every release, previews included: the newest one, or why the API did not answer.</summary>
+    private async Task<(UpdateInfo? Update, string? Problem)> AskApiAsync(Version? current, CancellationToken cancellationToken)
+    {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, ReleasesUrl);
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("SSLense", CurrentVersion));
+            using var request = Request(ReleasesUrl);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                return null;
+                return (null, response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests
+                    ? $"GitHub refused the check (HTTP {(int)response.StatusCode}): its limit of 60 requests an hour for this network's address is used up, usually by others sharing the address through a VPN or proxy."
+                    : $"GitHub answered HTTP {(int)response.StatusCode}.");
             }
 
             using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
-            var current = Parse(CurrentVersion);
             var latest = document.RootElement.EnumerateArray()
                 .Where(release => !(release.TryGetProperty("draft", out var draft) && draft.GetBoolean()))
                 .Select(release => (
@@ -81,16 +118,56 @@ internal sealed class UpdateCheckService : IUpdateCheckService, IDisposable
                 .Where(release => release.Version is not null && release.Url is not null)
                 .OrderByDescending(release => release.Version)
                 .FirstOrDefault();
-            return latest.Version is not null && current is not null && latest.Version > current
+            return (latest.Version is not null && current is not null && latest.Version > current
                 ? new UpdateInfo(CurrentVersion, latest.Tag.TrimStart('v'), new Uri(latest.Url!), latest.Prerelease)
-                : null;
+                : null, null);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or KeyNotFoundException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException)
         {
-            // Only a notice: no network, a proxy, or a changed answer must never get in the way.
-            return null;
+            return (null, "GitHub's answer was not a list of releases.");
+        }
+        catch (Exception exception) when (IsUnreachable(exception, cancellationToken))
+        {
+            return (null, $"GitHub could not be reached: {exception.Message}");
         }
     }
+
+    /// <summary>The newest full release, from where the release page redirects; previews are not found this way.</summary>
+    private async Task<(UpdateInfo? Update, string? Problem)> AskReleasePageAsync(Version? current, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = Request(LatestReleaseUrl);
+            // Only where it leads matters, so the page itself is not read.
+            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            var landed = response.RequestMessage?.RequestUri;
+            var segments = landed?.AbsolutePath.Trim('/').Split('/') ?? [];
+            if (!response.IsSuccessStatusCode || segments.Length < 2 || segments[^2] != "tag")
+            {
+                return (null, response.IsSuccessStatusCode ? "it did not lead to a release." : $"HTTP {(int)response.StatusCode}.");
+            }
+
+            var tag = Uri.UnescapeDataString(segments[^1]);
+            return Parse(tag) is { } latest
+                ? (current is not null && latest > current ? new UpdateInfo(CurrentVersion, tag.TrimStart('v'), landed!, false) : null, null)
+                : (null, $"its tag '{tag}' is not a version.");
+        }
+        catch (Exception exception) when (IsUnreachable(exception, cancellationToken))
+        {
+            return (null, exception.Message);
+        }
+    }
+
+    private HttpRequestMessage Request(string url)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.UserAgent.Add(new ProductInfoHeaderValue("SSLense", CurrentVersion));
+        return request;
+    }
+
+    /// <summary>No network, a proxy, or a timeout; a cancellation asked for by the caller still cancels.</summary>
+    private static bool IsUnreachable(Exception exception, CancellationToken cancellationToken) =>
+        exception is HttpRequestException || exception is TaskCanceledException && !cancellationToken.IsCancellationRequested;
 
     public void Dispose() => _httpClient.Dispose();
 
