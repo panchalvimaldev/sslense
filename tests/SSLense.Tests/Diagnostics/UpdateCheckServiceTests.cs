@@ -19,32 +19,42 @@ public sealed class UpdateCheckServiceTests
         ]
         """;
 
+    private const string LatestTag = "https://github.com/panchalvimaldev/sslense/releases/tag/v0.24.0";
+
     [Fact]
     public async Task ANewerRelease_IsReported_IgnoringDraftsAndOddTags()
     {
-        var handler = new Answer(HttpStatusCode.OK, Releases);
-        var update = await Service(handler, "0.24.0").CheckAsync();
+        var github = new GitHub(Api: (HttpStatusCode.OK, Releases));
+        var update = await Service(github, "0.24.0").CheckAsync();
 
         Assert.NotNull(update);
         Assert.Equal("0.25.1", update.LatestVersion);
         Assert.True(update.IsPrerelease);
         Assert.Equal("https://github.com/x/releases/tag/v0.25.1", update.ReleaseUrl.ToString());
-        Assert.StartsWith("SSLense/0.24.0", handler.UserAgent, StringComparison.Ordinal);
+        Assert.StartsWith("SSLense/0.24.0", github.UserAgent, StringComparison.Ordinal);
+        Assert.Equal(0, github.PageCalls);
     }
 
     [Theory]
     [InlineData("0.25.1")]
     [InlineData("0.30.0")]
-    public async Task TheCurrentOrANewerVersion_HasNothingToReport(string current) =>
-        Assert.Null(await Service(new Answer(HttpStatusCode.OK, Releases), current).CheckAsync());
+    public async Task TheCurrentOrANewerVersion_HasNothingToReport(string current)
+    {
+        var result = await Service(new GitHub(Api: (HttpStatusCode.OK, Releases)), current).CheckWithReasonAsync();
+
+        Assert.Null(result.Update);
+        Assert.Null(result.Problem);
+    }
 
     [Fact]
     public async Task WhenTurnedOff_GitHubIsNotAsked()
     {
-        var handler = new Answer(HttpStatusCode.OK, Releases);
+        var github = new GitHub(Api: (HttpStatusCode.OK, Releases), Page: LatestTag);
+        var result = await Service(github, "0.1.0", enabled: false).CheckWithReasonAsync();
 
-        Assert.Null(await Service(handler, "0.1.0", enabled: false).CheckAsync());
-        Assert.Equal(0, handler.Calls);
+        Assert.Null(result.Update);
+        Assert.Null(result.Problem);
+        Assert.Equal(0, github.ApiCalls + github.PageCalls);
     }
 
     [Theory]
@@ -53,33 +63,105 @@ public sealed class UpdateCheckServiceTests
     public async Task WhetherTheCheckIsOn_IsReported_SoOffIsNotMistakenForUpToDate(bool enabled)
     {
         // Found in the combined test: 'version' said "No newer release was found, or the check is off" either way.
-        Assert.Equal(enabled, await Service(new Answer(HttpStatusCode.OK, Releases), "0.1.0", enabled).IsOnAsync());
+        Assert.Equal(enabled, await Service(new GitHub(Api: (HttpStatusCode.OK, Releases)), "0.1.0", enabled).IsOnAsync());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task WhenTheApiLimitIsUsedUp_TheReleasePageIsAsked(HttpStatusCode refused)
+    {
+        // Found before 0.24.1: behind a shared VPN address, the API's 60 requests an hour were used up by others, and
+        // 'version' said "No newer release was found."
+        var github = new GitHub(Api: (refused, "{\"message\":\"API rate limit exceeded\"}"), Page: LatestTag);
+        var result = await Service(github, "0.23.9").CheckWithReasonAsync();
+
+        var update = Assert.IsType<UpdateInfo>(result.Update);
+        Assert.Equal("0.24.0", update.LatestVersion);
+        Assert.False(update.IsPrerelease);
+        Assert.Equal(LatestTag, update.ReleaseUrl.ToString());
+        Assert.Null(result.Problem);
+        Assert.StartsWith("SSLense/0.23.9", github.UserAgent, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task AnUnreachableOrOddAnswer_IsNeverAnError()
+    public async Task TheReleasePage_LeadingToThisVersion_HasNothingToReport()
     {
-        Assert.Null(await Service(new Answer(HttpStatusCode.Forbidden, "rate limited"), "0.1.0").CheckAsync());
-        Assert.Null(await Service(new Answer(HttpStatusCode.OK, "{\"message\":\"moved\"}"), "0.1.0").CheckAsync());
-        Assert.Null(await Service(new Answer(null, string.Empty), "0.1.0").CheckAsync());
+        var result = await Service(new GitHub(Api: (HttpStatusCode.Forbidden, "limit"), Page: LatestTag), "0.24.0").CheckWithReasonAsync();
+
+        Assert.Null(result.Update);
+        Assert.Null(result.Problem);
+    }
+
+    [Fact]
+    public async Task AnOddApiAnswer_FallsBackToTheReleasePage()
+    {
+        var result = await Service(new GitHub(Api: (HttpStatusCode.OK, "{\"message\":\"moved\"}"), Page: LatestTag), "0.23.9").CheckWithReasonAsync();
+
+        Assert.Equal("0.24.0", result.Update?.LatestVersion);
+    }
+
+    [Fact]
+    public async Task WhenNeitherAnswers_ItSaysWhy_InsteadOfNothingNewer()
+    {
+        var service = Service(new GitHub(Api: (HttpStatusCode.Forbidden, "limit"), Page: null), "0.1.0");
+        var result = await service.CheckWithReasonAsync();
+
+        Assert.Null(result.Update);
+        Assert.Contains("60 requests an hour", result.Problem, StringComparison.Ordinal);
+        Assert.Contains("release page could not be read", result.Problem, StringComparison.Ordinal);
+        // The app's header stays quiet: only a notice, never an error.
+        Assert.Null(await service.CheckAsync());
+    }
+
+    [Fact]
+    public async Task NoNetwork_IsAProblem_NeverAnError()
+    {
+        var result = await Service(new GitHub(Api: null, Page: null), "0.1.0").CheckWithReasonAsync();
+
+        Assert.Null(result.Update);
+        Assert.Contains("could not be reached", result.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AReleasePageThatLeadsNowhere_IsAProblem()
+    {
+        var result = await Service(new GitHub(Api: (HttpStatusCode.Forbidden, "limit"), Page: "https://github.com/login"), "0.1.0").CheckWithReasonAsync();
+
+        Assert.Null(result.Update);
+        Assert.Contains("did not lead to a release", result.Problem, StringComparison.Ordinal);
     }
 
     private static UpdateCheckService Service(HttpMessageHandler handler, string current, bool enabled = true) =>
         new(Mock.Of<IConfigStore>(value => value.LoadAsync(It.IsAny<CancellationToken>()) == Task.FromResult(new AppConfig { CheckForUpdates = enabled })),
             handler, current);
 
-    private sealed class Answer(HttpStatusCode? status, string body) : HttpMessageHandler
+    /// <summary>
+    /// GitHub: the releases API answers <paramref name="Api"/> (null: unreachable); the latest-release page redirects to
+    /// <paramref name="Page"/> (null: unreachable), as HttpClient reports a followed redirect, by the final request's address.
+    /// </summary>
+    private sealed class GitHub((HttpStatusCode Status, string Body)? Api, string? Page = null) : HttpMessageHandler
     {
-        public int Calls { get; private set; }
+        public int ApiCalls { get; private set; }
+
+        public int PageCalls { get; private set; }
 
         public string UserAgent { get; private set; } = string.Empty;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Calls++;
             UserAgent = request.Headers.UserAgent.ToString();
-            return status is { } code
-                ? Task.FromResult(new HttpResponseMessage(code) { Content = new StringContent(body, Encoding.UTF8, "application/json") })
+            if (request.RequestUri!.Host == "api.github.com")
+            {
+                ApiCalls++;
+                return Api is { } answer
+                    ? Task.FromResult(new HttpResponseMessage(answer.Status) { Content = new StringContent(answer.Body, Encoding.UTF8, "application/json"), RequestMessage = request })
+                    : Task.FromException<HttpResponseMessage>(new HttpRequestException("No route to host."));
+            }
+
+            PageCalls++;
+            return Page is { } landed
+                ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html></html>"), RequestMessage = new HttpRequestMessage(HttpMethod.Get, landed) })
                 : Task.FromException<HttpResponseMessage>(new HttpRequestException("No route to host."));
         }
     }

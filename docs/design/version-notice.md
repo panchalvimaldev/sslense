@@ -12,7 +12,11 @@ Status: **built** November 19, 2026. Feature 18 of [the delivery plan](../delive
 
 ## How it works
 
-One request to `https://api.github.com/repos/panchalvimaldev/sslense/releases`, with SSLense's version as the user agent and nothing about the server. Drafts and tags that are not versions are ignored; previews count, since every release so far is one, and the notice says so. No network, a proxy, a rate limit or an unexpected answer means no notice, never an error. GitHub sees the server's address, which the setting's tooltip says.
+One request to `https://api.github.com/repos/panchalvimaldev/sslense/releases`, with SSLense's version as the user agent and nothing about the server. Drafts and tags that are not versions are ignored; previews count, since every release so far is one, and the notice says so. GitHub sees the server's address, which the setting's tooltip says.
+
+**When the API refuses** (added in 0.24.1): GitHub's API answers 60 requests an hour for each address without sign-in, and behind a VPN, proxy or company network that many people share, others use them up. Before 0.24.1, `version` then said "No newer release was found." Now SSLense asks `https://github.com/panchalvimaldev/sslense/releases/latest` instead, which redirects to the newest full release's tag and is not limited that way; only where it leads is read, not the page. Previews are not found this way.
+
+**When neither answers:** the app's header shows nothing, because it is only a notice. `version` says "Could not check for a newer release" and why, and the health check's "SSLense version" line warns, so "could not check" is never shown as "up to date". Neither is ever an error.
 
 ## Tests
 
