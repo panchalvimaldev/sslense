@@ -3,7 +3,11 @@ title: 'After install: deployment steps'
 description: Hand each new certificate to application pools, services, Remote Desktop, SQL Server, FTP, HTTP.sys, Apache, nginx, Tomcat, and files.
 ---
 
-Other services on the server use certificates too. **Deployment steps** hand each new certificate to them after every install and renewal, in order. In the app, they are on the certificate's **After install** tab: choose a step, fill in its value, and choose **Add step**; **Run now** runs them for the certificate in use.
+Other services on the server use certificates too. **Deployment steps** hand each new certificate to them after every install and renewal, in order. In the app, they are on the certificate's **After install** tab: open **Add a step**, choose a step, fill in its value, and choose **Add step**; **Run now** runs them for the certificate in use.
+
+![A certificate's After install tab, with no steps yet and Add a step](/images/app/after-install.png)
+
+From the command line:
 
 ```powershell
 SSLense.Cli deploy add --site "Shop" --grant-key-access "IIS AppPool\Shop"

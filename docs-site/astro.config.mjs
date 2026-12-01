@@ -31,6 +31,7 @@ export default defineConfig({
 						{ label: 'Requirements', slug: 'get-started/requirements' },
 						{ label: 'Install', slug: 'get-started/install' },
 						{ label: 'Quick start', slug: 'get-started/quick-start' },
+						{ label: 'The app', slug: 'get-started/the-app' },
 					],
 				},
 				{

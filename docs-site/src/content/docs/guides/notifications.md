@@ -14,6 +14,12 @@ SSLense tells you about failed renewals straight away, and sends **one daily dig
 | **Generic webhook** | A URL; JSON, optionally signed with HMAC-SHA256 |
 | **Heartbeat** | A ping URL from healthchecks.io, Uptime Kuma or similar |
 
+In the app, each channel has its own part of **Settings › Notifications**: fill it in, save it, and choose **Send test**.
+
+![Settings, Notifications: email through an SMTP server, with Save email, Send test and Remove email](/images/app/settings-notifications.png)
+
+From the command line:
+
 ```powershell
 SSLense.Cli notifications show
 SSLense.Cli notifications test       # PASS or FAIL for each channel
@@ -64,7 +70,13 @@ Once a day, from 09:00 server time by default, the service sends one digest to e
 - an automatic renewal that is failing or overdue;
 - an expired certificate.
 
-Under **Settings › Reminders** you set when it starts, how often it repeats, and when it is sent, and **Send sample digest** shows what it looks like. A certificate's **Reminders** tab turns its reminders on or off, or snoozes them.
+Under **Settings › Reminders** you set when it starts, how often it repeats, and when it is sent, and **Send sample digest** shows what it looks like. A certificate's **Reminders** tab turns its reminders on or off, or snoozes them. Renewal failures are reported even when its reminders are off.
+
+![Settings, Reminders: when reminders start and repeat, when the digest is sent, and when the next one is expected](/images/app/settings-reminders.png)
+
+![A certificate's Reminders tab: on, snoozed for 7 or 30 days, off until it is replaced, or off](/images/app/certificate-reminders.png)
+
+From the command line:
 
 ```powershell
 SSLense.Cli reminders show

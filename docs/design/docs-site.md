@@ -74,7 +74,7 @@ The README shrinks to what a GitHub visitor needs: what SSLense is, a screenshot
 - **Shared pages:** `scripts/prepare.mjs` copies the CLI reference, the error codes, the network requirements, upgrading and the release notes from `docs/` into the site at every build. Links between them go to the site's pages, and other relative links to the files on GitHub. Each page's edit link points at its source in `docs/`.
 - **Exact characters:** typographic quotes and dashes are off, so `--names` is never turned into a dash in text copied from a page.
 - **Checks:** the CLI and error pages are compared with the code in CI. Internal links and anchors were checked by hand for phases 3 and 4; an automatic check in the workflow is still to come.
-- **Screenshots:** the GUI tests already render the app's screens; the guides use those images.
+- **Screenshots:** the GUI screenshot test renders the app's screens with sample data. Run with `SSLENSE_UPDATE_SCREENSHOTS=1`, it copies the ones the site uses to `docs/images/app/`, so they are regenerated after a change to the app rather than captured by hand. They are not compared in CI, because they show the day they were made.
 
 ## Phases
 

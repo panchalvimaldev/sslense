@@ -15,6 +15,12 @@ In the app, choose **Add certificate**, then where the certificate comes from: a
 
 The private key is created on this server, as a non-exportable machine key that never leaves it.
 
+In the app: **Add certificate › I bought it and the provider needs a request**. Under **New request**, choose the **IIS site**, the **Key type** and the **Domains**, and choose **Create request**; **Copy** or **Save as…** gives it to you for the provider's order form. The request then waits under **Waiting for your provider**. When the provider sends the certificate, choose the request, browse to the **Certificate from the provider** and, if they sent one, the **Intermediate bundle**, and choose **Install certificate**.
+
+![A request waiting for the provider: the CSR to copy, and the fields for the certificate they send back](/images/app/add-request.png)
+
+From the command line:
+
 ```powershell
 SSLense.Cli csr --site "Shop" --hosts shop.example.com,www.shop.example.com   # saves the request on the Desktop
 # Paste the request into the provider's order form. When the certificate is issued:
@@ -28,6 +34,12 @@ SSLense.Cli cancel-request --site "Shop"   # abandon a request and delete its ke
 
 ## Install a PFX
 
+In the app: **Add certificate › I bought it and have the file**. Choose the **IIS site**, browse to the **PFX file**, type its **Password**, and choose **Install**. **Domains to bind** is optional: leave it empty to bind every host name of the site that the certificate covers.
+
+![Installing a PFX file: the IIS site, the file, its password, and Install](/images/app/add-from-file.png)
+
+From the command line:
+
 ```powershell
 SSLense.Cli import --site "Shop" --pfx .\shop.pfx      # the password is asked for
 ```
@@ -38,6 +50,8 @@ SSLense.Cli import --site "Shop" --pfx .\shop.pfx      # the password is asked f
 
 Start reminders for a certificate that is already bound, without changing anything in IIS. In the app: **Add certificate › It's already installed in IIS**, tick its HTTPS bindings, and choose **Watch**.
 
+![The HTTPS bindings in IIS, which certificate each uses and when it expires, with the ones already watched greyed out](/images/app/add-watch.png)
+
 ```powershell
 SSLense.Cli discover                     # HTTPS bindings, and whether SSLense manages them
 SSLense.Cli adopt --site "Shop"          # --thumbprint when the site uses several certificates
@@ -47,7 +61,9 @@ To watch every certificate in IIS that SSLense does not manage yet, use **Tick a
 
 ## When it is due
 
-The daily digest reminds you from 30 days before expiry (you can change that). Order the renewal from your provider, then select the certificate in the app and choose **Install renewal**: it shows what will change before anything does. From the command line, use `csr` and `complete`, or `import`, again.
+The daily digest reminds you from 30 days before expiry (you can change that). Order the renewal from your provider, then select the certificate in the app and choose **Install renewal**. Choose what the provider gave you, a PFX file or a certificate file for a request SSLense created, and choose **Next**: SSLense shows what will change before anything does. Only this certificate's bindings change. From the command line, use `csr` and `complete`, or `import`, again.
+
+![Install renewal, step 1 of 3: a PFX file with its password, or a certificate file for the request SSLense created](/images/app/install-renewal.png)
 
 ## What is checked before anything changes
 
