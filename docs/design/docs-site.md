@@ -84,7 +84,7 @@ One pull request each, built and checked before the next.
 2. **Skeleton:** the Starlight project, the workflow, the domain and HTTPS, the home page, Get started. The site is live from here on.
 3. **Guides.**
 4. **Reference**, with the generated CLI and error pages.
-5. **When something goes wrong, Security, Contributing**; the README is trimmed and points to the site.
+5. **When something goes wrong, Security, Contributing**; the README is trimmed and points to the site. Built December 1, 2026 in two parts: 5a, the app in every guide with generated screenshots; 5b, these sections. The runbooks, the threat model, migration, SECURITY.md and CONTRIBUTING.md are copied in by `prepare.mjs`, so each keeps one source.
 
 ## What the owner does
 

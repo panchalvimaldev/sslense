@@ -48,6 +48,18 @@ export default defineConfig({
 						{ label: 'Notifications and reminders', slug: 'guides/notifications' },
 						{ label: 'Day-to-day tools', slug: 'guides/day-to-day' },
 						{ label: 'Automation', slug: 'guides/automation' },
+						{ label: 'Moving to SSLense', slug: 'guides/moving-to-sslense' },
+					],
+				},
+				{
+					label: 'When something goes wrong',
+					items: [
+						{ label: 'Troubleshooting', slug: 'help/troubleshooting' },
+						{ label: 'Renewal keeps failing', slug: 'help/renewal-keeps-failing' },
+						{ label: 'A site serves the wrong certificate', slug: 'help/wrong-certificate' },
+						{ label: 'The service is not running', slug: 'help/service-not-running' },
+						{ label: 'A key may have been copied', slug: 'help/compromised-key' },
+						{ label: 'Move or restore a server', slug: 'help/move-or-restore' },
 					],
 				},
 				{
@@ -61,6 +73,15 @@ export default defineConfig({
 						{ label: 'Release notes', slug: 'reference/release-notes' },
 					],
 				},
+				{
+					label: 'Security',
+					items: [
+						{ label: 'How SSLense keeps you safe', slug: 'security/overview' },
+						{ label: 'Threat model', slug: 'security/threat-model' },
+						{ label: 'Reporting a vulnerability', slug: 'security/reporting' },
+					],
+				},
+				{ label: 'Contributing', slug: 'contributing' },
 			],
 		}),
 	],

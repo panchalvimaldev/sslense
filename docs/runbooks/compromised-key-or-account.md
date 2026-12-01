@@ -42,5 +42,5 @@ The account key is in SSLense's data folder, encrypted for this server. If the d
 
 ## Afterwards
 
-- Run the health check (Activity › Run health check) and fix anything it reports.
+- Run the health check (Activity › Run checks) and fix anything it reports.
 - Keep the SSLense log for the incident report: it records each revocation and key change.

@@ -26,8 +26,11 @@ You do not need an IIS server to contribute. The test suite needs only Windows a
 | `src/SSLense.Service` | The Windows service that runs renewals and reminders every hour |
 | `tests/SSLense.Tests` | xUnit tests, organised like `src/SSLense.Core` |
 | `installer` | The WiX MSI |
-| `site` | The website, sslense.com |
+| `site` | The website, sslense.com, published to Cloudflare when it changes |
+| `docs-site` | The documentation site, [docs.sslense.com](https://docs.sslense.com) (Starlight), published to GitHub Pages when it changes |
+| `docs` | Pages the documentation site copies in (runbooks, the threat model, generated CLI and error references), and the screenshots in `docs/images` |
 | `docs/design` | Design documents for larger features |
+| `docs/testing` | Manual test plans, including the combined test before a release |
 
 ## Building and testing
 
@@ -38,7 +41,48 @@ dotnet build .\SSLense.sln
 dotnet test .\SSLense.sln
 ```
 
-Both must pass with no warnings; warnings are treated as errors. Building the MSI is optional and described in the README.
+Both must pass with no warnings; warnings are treated as errors.
+
+To try a change on an IIS machine, run the apps from an Administrator terminal (use Let's Encrypt staging):
+
+```powershell
+dotnet run --project .\src\SSLense.Gui
+dotnet run --project .\src\SSLense.Cli -- status
+```
+
+The renewal service is easiest to try from an installed MSI. To run your build of it instead, publish it and register it with `dotnet run --project .\src\SSLense.Cli -- install-service --service-path <path to SSLense.Service.exe>`, and remove it with `uninstall-service` before installing an MSI.
+
+### Generated files
+
+Some committed files are generated, and a test fails when they no longer match the code. Run the tests with these set to rewrite them:
+
+| File | Setting |
+|---|---|
+| `docs/cli.md`, the CLI reference | `SSLENSE_UPDATE_CLI_DOCS=1` |
+| `docs/errors.md`, the error codes | `SSLENSE_UPDATE_ERROR_DOCS=1` |
+| `docs/images/app/*.png`, the app's screenshots (not checked by CI) | `SSLENSE_UPDATE_SCREENSHOTS=1` |
+
+### The documentation site
+
+Needs Node.js 24. Its packages are pinned, and install scripts are off.
+
+```powershell
+cd docs-site
+npm ci
+npm run dev     # http://localhost:4321, reloads as you edit
+npm run build   # what CI builds
+```
+
+### The installer (optional)
+
+`installer\build.ps1` publishes the apps self-contained (the server needs no .NET) and builds `artifacts\installer\SSLense-<version>-x64.msi`. It uses WiX Toolset v7, which requires accepting its [Open Source Maintenance Fee EULA](https://wixtoolset.org/osmf/): read it, then pass `-AcceptWixEula`, or accept it once for your Windows account:
+
+```powershell
+dotnet build .\installer\SSLense.Installer -t:AcceptEula -p:EulaId=wix7
+.\installer\build.ps1
+```
+
+The installer project is not part of `SSLense.sln`, so `dotnet build` and `dotnet test` never need WiX. The version, publisher and product name are in `Directory.Build.props`; the icon and logos in `assets\branding`; the bundled .NET runtime is `build.ps1 -RuntimeVersion`.
 
 ## Ground rules
 

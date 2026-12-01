@@ -9,3 +9,14 @@ src/content/docs/reference/error-codes.md
 src/content/docs/reference/network.md
 src/content/docs/reference/upgrading.md
 src/content/docs/reference/release-notes.md
+src/content/docs/guides/moving-to-sslense.md
+src/content/docs/help/renewal-keeps-failing.md
+src/content/docs/help/wrong-certificate.md
+src/content/docs/help/service-not-running.md
+src/content/docs/help/compromised-key.md
+src/content/docs/help/move-or-restore.md
+src/content/docs/security/threat-model.md
+src/content/docs/security/reporting.md
+src/content/docs/contributing.md
+# Copied from assets/branding at build time.
+public/favicon.svg
