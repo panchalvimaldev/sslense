@@ -5,6 +5,9 @@
 ## Key pages
 - [Home](https://sslense.com/): what SSLense does, features, command-line examples and FAQ
 - [How to install a free SSL certificate on IIS with Let’s Encrypt](https://sslense.com/guides/install-ssl-iis-lets-encrypt/): step-by-step guide, HTTP to HTTPS redirect, renewal checks and common errors
+- [Let’s Encrypt wildcard certificate on IIS](https://sslense.com/guides/lets-encrypt-wildcard-certificate-iis/): DNS validation, CNAME delegation, IIS bindings and renewal
+- [IIS still serves the old certificate after renewal](https://sslense.com/guides/iis-still-serving-old-certificate/): finding what is served and fixing bindings, SNI, HTTP.sys, proxies and other servers
+- [win-acme vs Certify The Web vs SSLense](https://sslense.com/guides/win-acme-certify-the-web-sslense-compared/): an author-written but factual comparison of three ACME clients for IIS
 - [Documentation](https://docs.sslense.com/): install, quick start, the app, guides, troubleshooting, the CLI and error code reference, and security
 - [Source code](https://github.com/panchalvimaldev/sslense): repository and issue tracker
 - [Releases](https://github.com/panchalvimaldev/sslense/releases): MSI installers with SHA-256 checksums

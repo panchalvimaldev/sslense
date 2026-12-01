@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let’s Encrypt Wildcard Certificate on IIS: DNS Validation Step by Step | SSLense</title>
+<meta name="description" content="Get a free Let’s Encrypt wildcard certificate (*.example.com) for Windows IIS with DNS validation: what it covers, DNS provider tokens, CNAME delegation, IIS bindings and automatic renewal.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://sslense.com/guides/lets-encrypt-wildcard-certificate-iis/">
+<meta name="theme-color" content="#0b2545">
+<meta property="og:site_name" content="SSLense">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Let’s Encrypt wildcard certificate on IIS, step by step">
+<meta property="og:description" content="What a wildcard covers, DNS validation, CNAME delegation, IIS bindings and automatic renewal.">
+<meta property="og:url" content="https://sslense.com/guides/lets-encrypt-wildcard-certificate-iis/">
+<meta property="og:image" content="https://sslense.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Let’s Encrypt wildcard certificate on IIS: DNS validation step by step", "description": "How to get a free Let’s Encrypt wildcard certificate for Windows IIS with DNS validation, bind it to IIS sites and keep it renewed.", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "author": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/"}, "publisher": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/", "logo": {"@type": "ImageObject", "url": "https://sslense.com/apple-touch-icon.png"}}, "mainEntityOfPage": "https://sslense.com/guides/lets-encrypt-wildcard-certificate-iis/", "image": "https://sslense.com/og-image.png"}</script>
+<style>
+:root{--bg:#fff;--surface:#f3f7fa;--text:#0b2545;--muted:#52627a;--line:#dbe4ec;--accent:#0f9e90}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1b2e;--surface:#112640;--text:#eaf2fa;--muted:#9db0c6;--line:#1f3a5a;--accent:#2dd4bf}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.7 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--accent)}.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+header{padding:18px 0;border-bottom:1px solid var(--line)}header a{text-decoration:none;color:var(--text);font-size:22px;font-weight:800}header span{font-weight:400;color:var(--accent)}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.2;margin:32px 0 8px}h2{font-size:26px;margin:40px 0 8px}h3{font-size:19px;margin:24px 0 4px}
+.meta{color:var(--muted);font-size:14px}.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:20px 0}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:14px;line-height:1.5}
+code{font-family:Consolas,monospace}li{margin:6px 0}footer{padding:36px 0 48px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a href="/">SSL<span>ense</span></a></header>
+<main>
+<article>
+<p class="meta"><a href="/">Home</a> › Guides</p>
+<h1>Let’s Encrypt wildcard certificate on IIS: DNS validation step by step</h1>
+<p class="meta">Updated December 1, 2026 · About 7 minutes</p>
+<p>A wildcard certificate such as <code>*.example.com</code> covers every subdomain at one level, so one certificate can serve <code>shop.example.com</code>, <code>blog.example.com</code> and any you add later. Let’s Encrypt issues wildcards for free, but only with DNS validation. This guide explains what that means on Windows IIS, how to set it up so it renews on its own, and the mistakes that catch people out.</p>
+
+<div class="box"><strong>Short version:</strong> request the certificate for both <code>*.example.com</code> and <code>example.com</code>, prove control with a TXT record at <code>_acme-challenge.example.com</code> published through your DNS provider’s API, bind it to your IIS sites by host name, and make sure renewal can publish the record again without you.</div>
+
+<h2>What a wildcard covers, and what it does not</h2>
+<ul>
+<li><strong>One level only.</strong> <code>*.example.com</code> covers <code>shop.example.com</code>, but not <code>a.shop.example.com</code>.</li>
+<li><strong>Not the bare domain.</strong> <code>*.example.com</code> does not cover <code>example.com</code> itself. Request both names in the same certificate if you need both.</li>
+<li><strong>Every name shares the key.</strong> Anyone who copies the private key can impersonate every subdomain, so keep it non-exportable unless you really need to export it.</li>
+</ul>
+
+<h2>Why it needs DNS validation</h2>
+<p>With HTTP validation, the certificate authority fetches a file from each host name. A wildcard has no single host to fetch from, so Let’s Encrypt asks you to prove control of the whole domain instead: you publish a TXT record at <code>_acme-challenge.example.com</code> with a value it gives you, and it looks the record up. For a certificate with both <code>*.example.com</code> and <code>example.com</code>, there are two values at that same name, and both must stay until validation finishes.</p>
+<p>A side benefit: DNS validation needs no inbound access at all, so it also works for internal servers and sites that cannot open port 80.</p>
+
+<h2>Step 1: Decide how the TXT record gets published</h2>
+<p>Renewal happens every couple of months, so the record has to be published automatically. You have three good options:</p>
+<ol>
+<li><strong>Your DNS provider’s API.</strong> Cloudflare, Amazon Route 53, Azure DNS, Google Cloud DNS, DigitalOcean and Hetzner all have one. Create a token or key limited to the one zone, with permission to edit DNS records.</li>
+<li><strong>CNAME delegation.</strong> If your DNS host has no API, or you would rather not give a tool a token for your main zone, create one permanent record once: <code>_acme-challenge.example.com CNAME</code> pointing into a zone the tool can change. The certificate authority follows the CNAME. <a href="https://github.com/acme-dns/acme-dns">acme-dns</a> is a popular way to host that target.</li>
+<li><strong>A script</strong> for any other DNS service with an API.</li>
+</ol>
+<p>Creating the records by hand works for a first test, but a manual wildcard cannot renew on its own. With certificate lifetimes getting shorter, that soon becomes frequent, error-prone work.</p>
+
+<h2>Step 2: Check CAA records</h2>
+<p>If your domain has CAA records, they must allow Let’s Encrypt to issue wildcards. An <code>issuewild</code> record takes priority over <code>issue</code> for wildcard names, so a domain with <code>0 issue "letsencrypt.org"</code> and a different <code>issuewild</code> value will still refuse. No CAA records at all means any certificate authority may issue.</p>
+
+<h2>Step 3: Request the certificate</h2>
+<p>Use an ACME client that supports DNS validation on Windows. Ask for both names, for example <code>example.com, *.example.com</code>, and try it against the Let’s Encrypt <strong>staging</strong> service first: staging has much higher rate limits, so a mistake costs nothing. Switch to production once staging works.</p>
+<p>The client publishes the TXT records, waits until the zone’s name servers serve them, asks Let’s Encrypt to validate, removes the records and imports the certificate into the Windows certificate store (<code>LocalMachine\My</code>).</p>
+
+<h2>Step 4: Bind it in IIS</h2>
+<p>IIS binds certificates to sites through HTTPS bindings. For a wildcard used by several sites:</p>
+<ul>
+<li>Give each site an HTTPS binding on port 443 with its <strong>real host name</strong> (<code>shop.example.com</code>), with <em>Require Server Name Indication</em> ticked, and choose the wildcard certificate. SNI lets many sites share port 443 on one IP address.</li>
+<li>IIS 10 (Windows Server 2016 and later) also accepts a wildcard host name in a binding, such as <code>*.example.com</code>, for one site that answers every subdomain.</li>
+<li>Remember that every binding using the old certificate must move to the new one at each renewal. That is where most “renewed but still expired” problems come from.</li>
+</ul>
+
+<h2>Step 5: Make sure renewal works on its own</h2>
+<ol>
+<li>Force one renewal while you are watching, and check that the TXT record is published and removed, and that every site serves the new certificate.</li>
+<li>Check the token has not expired. Many DNS providers let tokens expire, which breaks renewal months later.</li>
+<li>Set up an expiry alert that does not depend on the renewal itself, so a silent failure is caught in time.</li>
+</ol>
+
+<h2>Common problems</h2>
+<h3>“No TXT record found” or validation times out</h3>
+<p>DNS changes take time to reach every name server. Good clients check the zone’s authoritative name servers before asking for validation. If your DNS host is slow, allow more time; if a proxy-capable DNS host proxies the CNAME, set that record to “DNS only”.</p>
+<h3>The bare domain shows a certificate error</h3>
+<p>The certificate covers only <code>*.example.com</code>. Request it again with <code>example.com</code> as well.</p>
+<h3>Some sites still show the old certificate after renewal</h3>
+<p>Not every binding was moved. See <a href="/guides/iis-still-serving-old-certificate/">IIS still serves the old certificate after renewal</a>.</p>
+<h3>The token was rejected</h3>
+<p>Check it still exists, has not expired, has DNS edit permission on the right zone, and that the zone ID belongs to the same domain.</p>
+
+<div class="box"><strong>With SSLense:</strong> add your DNS provider once under <em>Settings › DNS providers</em>, then choose <em>Add certificate › Free and automatic › DNS provider</em> and enter <code>example.com, *.example.com</code> as the certificate names. SSLense checks CAA and the name servers before ordering, binds the certificate, checks each site over HTTPS, and can share one wildcard across several IIS sites that renew together. See <a href="https://docs.sslense.com/guides/dns-validation/">DNS validation and wildcards</a> and <a href="https://docs.sslense.com/guides/dns-providers/">DNS providers</a>.</div>
+</article>
+</main>
+<footer>SSLense is open source under the Apache License 2.0, an independent project not affiliated with or endorsed by Let’s Encrypt or the Internet Security Research Group. <a href="/">Home</a> · <a href="https://docs.sslense.com/">Documentation</a> · <a href="https://github.com/panchalvimaldev/sslense">GitHub</a> · <a href="https://github.com/panchalvimaldev/sslense/releases">Download</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IIS Still Serves the Old SSL Certificate After Renewal: How to Fix It | SSLense</title>
+<meta name="description" content="Renewed the SSL certificate but IIS still serves the old or expired one? Check what is really served, then fix bindings, SNI and IP bindings, HTTP.sys, load balancers, CDNs and other servers.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://sslense.com/guides/iis-still-serving-old-certificate/">
+<meta name="theme-color" content="#0b2545">
+<meta property="og:site_name" content="SSLense">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IIS still serves the old certificate after renewal: how to fix it">
+<meta property="og:description" content="Find out what is really served, then fix bindings, SNI, HTTP.sys, load balancers, CDNs and other servers.">
+<meta property="og:url" content="https://sslense.com/guides/iis-still-serving-old-certificate/">
+<meta property="og:image" content="https://sslense.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "IIS still serves the old SSL certificate after renewal: how to fix it", "description": "How to find which certificate an IIS site really serves after a renewal, and fix bindings, SNI, HTTP.sys, load balancers, CDNs and other servers.", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "author": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/"}, "publisher": {"@type": "Organization", "name": "SSLense", "url": "https://sslense.com/", "logo": {"@type": "ImageObject", "url": "https://sslense.com/apple-touch-icon.png"}}, "mainEntityOfPage": "https://sslense.com/guides/iis-still-serving-old-certificate/", "image": "https://sslense.com/og-image.png"}</script>
+<style>
+:root{--bg:#fff;--surface:#f3f7fa;--text:#0b2545;--muted:#52627a;--line:#dbe4ec;--accent:#0f9e90}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1b2e;--surface:#112640;--text:#eaf2fa;--muted:#9db0c6;--line:#1f3a5a;--accent:#2dd4bf}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.7 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--accent)}.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+header{padding:18px 0;border-bottom:1px solid var(--line)}header a{text-decoration:none;color:var(--text);font-size:22px;font-weight:800}header span{font-weight:400;color:var(--accent)}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.2;margin:32px 0 8px}h2{font-size:26px;margin:40px 0 8px}h3{font-size:19px;margin:24px 0 4px}
+.meta{color:var(--muted);font-size:14px}.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:20px 0}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:14px;line-height:1.5}
+code{font-family:Consolas,monospace}li{margin:6px 0}footer{padding:36px 0 48px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a href="/">SSL<span>ense</span></a></header>
+<main>
+<article>
+<p class="meta"><a href="/">Home</a> › Guides</p>
+<h1>IIS still serves the old certificate after renewal: how to fix it</h1>
+<p class="meta">Updated December 1, 2026 · About 6 minutes</p>
+<p>The renewal said it succeeded, the new certificate is in the store, and yet browsers still see the old one, or an expired one. On IIS this almost always means some binding, server or device in front of the site was not moved to the new certificate. Here is how to find which, in order of likelihood.</p>
+
+<h2>Step 1: See what is really served</h2>
+<p>Don’t trust a browser tab that was already open: it can keep using an existing connection. Ask the server directly. This PowerShell prints the thumbprint and expiry of the certificate a host name serves:</p>
+<pre><code>$name = 'www.example.com'
+$tcp = [Net.Sockets.TcpClient]::new($name, 443)
+$tls = [Net.Security.SslStream]::new($tcp.GetStream(), $false, { $true })
+$tls.AuthenticateAsClient($name)   # sends the host name (SNI), as a browser does
+$cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new($tls.RemoteCertificate)
+'{0}  expires {1:yyyy-MM-dd}  {2}' -f $cert.Thumbprint, $cert.NotAfter, $cert.Subject
+$tls.Dispose(); $tcp.Dispose()</code></pre>
+<p>Run it on the server itself and from outside your network. If the answers differ, something in between is serving its own certificate (step 5). Compare the thumbprint with the new certificate in <code>Cert:\LocalMachine\My</code>:</p>
+<pre><code>Get-ChildItem Cert:\LocalMachine\My | Sort-Object NotAfter -Descending |
+  Select-Object Thumbprint, NotAfter, Subject -First 10</code></pre>
+
+<h2>Step 2: Check every HTTPS binding of the site</h2>
+<p>In IIS Manager, open the site’s <em>Bindings</em> and check the certificate on each <strong>https</strong> entry, not just the first one. A site often has several: <code>example.com</code> and <code>www.example.com</code>, or one per port. Any entry still on the old certificate needs to be edited to the new one. To see every binding on the server at once, with its certificate thumbprint, use the command in step 4.</p>
+
+<h2>Step 3: Look for a binding without a host name</h2>
+<p>An HTTPS binding on an IP address and port with no host name (shown as <code>*:443</code> or <code>0.0.0.0:443</code>, or a specific IP) answers clients that don’t send the host name (SNI), and acts as the fallback for host names that have no SNI binding of their own. If that binding still has the old certificate, some clients and monitoring tools get the old one while browsers get the new one. Check it, and either move it to the new certificate or give each site its own SNI binding.</p>
+
+<h2>Step 4: Check HTTP.sys directly</h2>
+<p>IIS stores certificate bindings in HTTP.sys, the Windows HTTP stack, and other software can add its own there. This shows every certificate binding on the machine, by IP and port and by host name and port:</p>
+<pre><code>netsh http show sslcert</code></pre>
+<p>Look for your host name or port with an old <em>Certificate Hash</em>. An entry that IIS doesn’t show was probably added by another program, such as a self-hosted application or WinRM on its own port.</p>
+
+<h2>Step 5: Look at what sits in front of IIS</h2>
+<ul>
+<li><strong>A CDN or proxy</strong>, such as Cloudflare with the record proxied: visitors see the CDN’s certificate, not yours. Your server’s certificate only matters between the CDN and the server.</li>
+<li><strong>A load balancer or firewall that terminates HTTPS:</strong> it has its own copy of the certificate, which has to be replaced separately.</li>
+<li><strong>Several web servers:</strong> each has its own bindings and store, unless they share the IIS Central Certificate Store. Check every server, not just the one you renewed on.</li>
+</ul>
+
+<h2>Step 6: Other services on the same server</h2>
+<p>Remote Desktop, SQL Server, Exchange, FTP and other services choose their certificate in their own settings, not through the IIS site. A renewal that only updates IIS leaves them on the old certificate until it expires.</p>
+
+<h2>How to stop it happening again</h2>
+<ul>
+<li>After each renewal, check what is <strong>served</strong>, not just what is installed. Step 1 makes a good scheduled check.</li>
+<li>Keep the list of everything that uses the certificate: every binding, server, device and service.</li>
+<li>Set up an expiry alert that checks the live site from outside, independent of the renewal tool.</li>
+</ul>
+
+<div class="box"><strong>With SSLense:</strong> after every install and renewal, SSLense connects to each host name over HTTPS and checks the new certificate is the one served. If it isn’t, the previous binding is put back and you are told which site failed. The certificate’s <em>Check</em> button and the daily served-certificate check do the same at any time, and steps after install update Remote Desktop, SQL Server, FTP and other services. See <a href="https://docs.sslense.com/help/wrong-certificate/">A site serves the wrong certificate</a>.</div>
+</article>
+</main>
+<footer>SSLense is open source under the Apache License 2.0, an independent project not affiliated with or endorsed by Let’s Encrypt or the Internet Security Research Group. <a href="/">Home</a> · <a href="https://docs.sslense.com/">Documentation</a> · <a href="https://github.com/panchalvimaldev/sslense">GitHub</a> · <a href="https://github.com/panchalvimaldev/sslense/releases">Download</a></footer>
+</div>
+</body>
+</html>
