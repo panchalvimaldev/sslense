@@ -2,6 +2,12 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
+## Unreleased
+
+### Fixed
+
+- **Hints for SSL1013, SSL1024 and SSL1025.** They suggested checking a proxy, CDN or DNS, although SSLense checks an IIS site on the server itself, on the IP address of its binding. They now say so, and what to check instead.
+
 ## 0.24.2 (December 2, 2026)
 
 A small update, which uses the same data files as 0.24.0 and 0.24.1. Install it over either.

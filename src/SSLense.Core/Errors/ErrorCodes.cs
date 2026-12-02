@@ -43,7 +43,7 @@ public static class ErrorCodes
         "Run SSLense as Administrator and try again.");
 
     public static readonly ErrorCode HttpsCertificateNotServed = new("SSL1013", nameof(HttpsCertificateNotServed), "The site does not serve the new certificate",
-        "SSLense connected over HTTPS and got another certificate, so it restored the previous binding. Check for a load balancer, proxy or CDN in front of the server, or another binding on the same IP and port.");
+        "SSLense connected to the binding on this server, not through public DNS, a proxy or a CDN, and did not get the new certificate, so it restored the previous binding. Check for another binding or program on the same IP address and port, and the HTTP.sys bindings with 'netsh http show sslcert'.");
 
     public static readonly ErrorCode PreviousBindingGone = new("SSL1014", nameof(PreviousBindingGone), "Previous binding no longer exists",
         "The binding was removed while SSLense was changing it. Check the site's bindings in IIS Manager and add the HTTPS binding again if needed.");
@@ -76,10 +76,10 @@ public static class ErrorCodes
         "A host name has no HTTPS binding with the managed certificate. Renew the certificate to bind it again, or check the bindings in IIS Manager.");
 
     public static readonly ErrorCode ServedCertificateMismatch = new("SSL1024", nameof(ServedCertificateMismatch), "Site serves another certificate",
-        "The site does not serve the certificate SSLense installed. Check for a binding changed outside SSLense, another binding on the same IP and port, or a proxy in front of the server.");
+        "An IIS site is checked on this server, not through public DNS, a proxy or a CDN. Check for a binding changed outside SSLense, or another binding or program on the same IP address and port. A watched certificate on another machine was replaced there, or something in front of it answers instead; the daily check takes over what is served.");
 
     public static readonly ErrorCode ServedHostUnreachable = new("SSL1025", nameof(ServedHostUnreachable), "Host did not answer on port 443",
-        "The daily check could not connect to the host name from this server. Check the site is started and the firewall, and DNS for the name on this server.");
+        "SSLense could not complete an HTTPS connection to the binding's IP address on this server, without using public DNS. Check that the site is started, that nothing else uses the port, and that the binding's IP address is still on this server.");
 
     public static readonly ErrorCode ChallengeFolderNotWritable = new("SSL1026", nameof(ChallengeFolderNotWritable), "Challenge folder not writable",
         "SSLense could not write to the site's .well-known\\acme-challenge folder. Run SSLense as Administrator, and check the site's physical path and its permissions.");
