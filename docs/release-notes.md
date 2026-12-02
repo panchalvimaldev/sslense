@@ -2,10 +2,14 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
-## Unreleased
+## 0.24.3 (not yet released)
+
+A small update, which uses the same data files as 0.24.0 to 0.24.2. Install it over any of them.
 
 ### Fixed
 
+- **Rate limits: SSLense waits as long as the certificate authority says.** It always waited 24 hours, which was too long when the authority asked for minutes, and too short when it asked for more than a day. It now uses Retry-After, up to 7 days, even close to expiry, and 24 hours only when there is none. It does the same when the authority is unavailable (503) and says when to come back (SSL2032), but never sooner than its usual retries. Errors give the time, and a series of short waits does not notify you each time.
+- **A rate-limited renewal** is no longer ordered again at once without naming the certificate it replaces.
 - **Hints for SSL1013, SSL1024 and SSL1025.** They suggested checking a proxy, CDN or DNS, although SSLense checks an IIS site on the server itself, on the IP address of its binding. They now say so, and what to check instead.
 
 ## 0.24.2 (December 2, 2026)

@@ -28,9 +28,10 @@ Failed renewals are retried on a saved schedule, which survives restarts:
 | 1 | after 1 hour |
 | 2 | after 2 hours |
 | 3 or more | every 6 hours; hourly once the certificate is within 2 days of expiry |
-| A rate limit | after 24 hours, because retrying sooner only extends it |
+| A rate limit | when the certificate authority says, even close to expiry, or after 24 hours if it does not say |
+| The authority is busy and says when to come back | as above, but never sooner than it says |
 
-You are notified on the third failure and about once a day after that, and at once for a rate limit. Existing bindings stay as they are when a renewal fails.
+You are notified on the third failure and about once a day after that, and at once for a rate limit, though not again for each short wait in a row. Existing bindings stay as they are when a renewal fails.
 
 In the app, a failing certificate is marked red in the list and shows the error on its **Status** tab. Fix the cause, then choose **Renew now**; **Activity** has the full log.
 

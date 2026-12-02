@@ -10,8 +10,8 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
     private readonly IAcmeAccountStore _accountStore;
     private readonly ISecretProtector _protector;
     // Connections are renewed now and then, so the long-running service follows the CA's DNS changes.
-    private static readonly HttpClient SharedHttpClient = new(new AcmeUserAgentHandler(
-        new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) }));
+    private static readonly HttpClient SharedHttpClient = new(new AcmeRetryAfterHandler(new AcmeUserAgentHandler(
+        new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })));
 
     private static readonly TimeSpan PollLimit = TimeSpan.FromMinutes(5);
 
@@ -64,9 +64,9 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
         {
             return await CreateOrderCoreAsync(email, hosts, authority, options, cancellationToken).ConfigureAwait(false);
         }
-        catch (AcmeRequestException exception) when (IsRateLimited(exception))
+        catch (AcmeRequestException exception) when (IsRefusedForNow(exception))
         {
-            throw ToRateLimitedException(exception, authority);
+            throw ToRetryLaterException(exception, authority);
         }
     }
 
@@ -90,26 +90,42 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
         {
             return await CreateDnsOrderCoreAsync(email, names, authority, options, cancellationToken).ConfigureAwait(false);
         }
-        catch (AcmeRequestException exception) when (IsRateLimited(exception))
+        catch (AcmeRequestException exception) when (IsRefusedForNow(exception))
         {
-            throw ToRateLimitedException(exception, authority);
+            throw ToRetryLaterException(exception, authority);
         }
     }
 
     internal static bool IsRateLimited(AcmeRequestException exception) =>
         string.Equals(exception.Error?.Type, AcmeRateLimitedException.ProblemType, StringComparison.OrdinalIgnoreCase);
 
-    internal static AcmeRateLimitedException ToRateLimitedException(
+    /// <summary>A rate limit, or a 503 with the time to come back.</summary>
+    internal static bool IsRefusedForNow(AcmeRequestException exception) =>
+        IsRateLimited(exception) || exception is AcmeRefusedException;
+
+    internal static AcmeRetryLaterException ToRetryLaterException(
         AcmeRequestException exception,
-        CertificateAuthority authority) =>
-        new(
-            $"The {authority.Name} rate limit was reached: " +
-            $"{exception.Error?.Detail ?? exception.Message} " +
-            "SSLense will not retry until the next scheduled check. " +
+        CertificateAuthority authority)
+    {
+        var retryAt = (exception as AcmeRefusedException)?.RetryAt;
+        var detail = exception.Error?.Detail ?? exception.Message;
+        if (!IsRateLimited(exception) && retryAt is { } busyUntil)
+        {
+            return new AcmeServerBusyException(
+                $"{authority.Name} is not available now: {detail} {AskAgain(busyUntil)}", busyUntil, exception);
+        }
+
+        return new AcmeRateLimitedException(
+            $"The {authority.Name} rate limit was reached: {detail} " +
+            (retryAt is { } at ? AskAgain(at) : "SSLense will not retry automatically for a day.") + " " +
             (authority.Id is CertificateAuthorities.LetsEncryptId or CertificateAuthorities.LetsEncryptStagingId
                 ? "See https://letsencrypt.org/docs/rate-limits/ for limits and reset times."
                 : "See the certificate authority's documentation for its limits."),
-            exception);
+            exception,
+            retryAt);
+
+        static string AskAgain(DateTimeOffset at) => $"It can be asked again after {at.UtcDateTime:yyyy-MM-dd HH:mm} UTC.";
+    }
 
     private async Task<IAcmeOrderSession> CreateOrderCoreAsync(
         string email,
@@ -250,9 +266,11 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
                     .WaitAsync(cancellationToken)
                     .ConfigureAwait(false);
             }
-            catch (Exception exception) when (exception is AcmeRequestException or ArgumentException or NotSupportedException)
+            catch (Exception exception) when (exception is ArgumentException or NotSupportedException ||
+                                              exception is AcmeRequestException refused && !IsRefusedForNow(refused))
             {
                 // For example, the certificate was already replaced, or the CA does not support replaces.
+                // A refusal for now is not about replaces, and asking again at once is what it forbids.
             }
         }
 
@@ -428,9 +446,9 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
             {
                 await ValidateCoreAsync(challenge, cancellationToken).ConfigureAwait(false);
             }
-            catch (AcmeRequestException exception) when (IsRateLimited(exception))
+            catch (AcmeRequestException exception) when (IsRefusedForNow(exception))
             {
-                throw ToRateLimitedException(exception, _authority);
+                throw ToRetryLaterException(exception, _authority);
             }
         }
 
@@ -483,9 +501,9 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
             {
                 return await FinalizeCoreAsync(commonName, pfxPassword, cancellationToken).ConfigureAwait(false);
             }
-            catch (AcmeRequestException exception) when (IsRateLimited(exception))
+            catch (AcmeRequestException exception) when (IsRefusedForNow(exception))
             {
-                throw ToRateLimitedException(exception, _authority);
+                throw ToRetryLaterException(exception, _authority);
             }
         }
 
@@ -495,9 +513,9 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
             {
                 return (await FinalizeAndDownloadAsync(certificateRequest, cancellationToken).ConfigureAwait(false)).ToPem();
             }
-            catch (AcmeRequestException exception) when (IsRateLimited(exception))
+            catch (AcmeRequestException exception) when (IsRefusedForNow(exception))
             {
-                throw ToRateLimitedException(exception, _authority);
+                throw ToRetryLaterException(exception, _authority);
             }
         }
 

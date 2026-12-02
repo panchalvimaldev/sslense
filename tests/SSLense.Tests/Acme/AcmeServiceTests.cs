@@ -443,9 +443,9 @@ public sealed class AcmeServiceTests
         Assert.Equal(expected, CertesAcmeProtocolClient.IsRateLimited(exception));
         if (expected)
         {
-            var mapped = CertesAcmeProtocolClient.ToRateLimitedException(exception, CertificateAuthorities.LetsEncryptStaging);
+            var mapped = CertesAcmeProtocolClient.ToRetryLaterException(exception, CertificateAuthorities.LetsEncryptStaging);
             Assert.Contains("too many certificates", mapped.Message, StringComparison.Ordinal);
-            Assert.Contains("will not retry", mapped.Message, StringComparison.Ordinal);
+            Assert.Contains("will not retry automatically for a day", mapped.Message, StringComparison.Ordinal);
         }
     }
 

@@ -178,7 +178,7 @@ public static class ErrorCodes
         "Select at least one host name, or add a named binding to the site in IIS Manager.");
 
     public static readonly ErrorCode AcmeRateLimited = new("SSL2025", nameof(AcmeRateLimited), "Rate limit reached",
-        "The certificate authority's limit for this account or these names was reached. SSLense waits and tries again at a later scheduled check; retrying sooner only extends the limit.");
+        "The certificate authority's limit for this account or these names was reached. Automatic renewal waits until the time the authority gives, or a day when it gives none. Wait at least as long before trying by hand; retrying sooner only extends the limit.");
 
     public static readonly ErrorCode AcmeValidationTimeout = new("SSL2026", nameof(AcmeValidationTimeout), "Validation took too long",
         "The certificate authority did not finish checking in time. Try again; if it repeats, check port 80 or the DNS record from outside your network.");
@@ -197,6 +197,9 @@ public static class ErrorCodes
 
     public static readonly ErrorCode NoAcmeAccount = new("SSL2031", nameof(NoAcmeAccount), "No ACME account for the certificate authority",
         "SSLense has not created an account with this certificate authority yet; it creates one with the first certificate. There is no key to replace.");
+
+    public static readonly ErrorCode AcmeServerBusy = new("SSL2032", nameof(AcmeServerBusy), "Certificate authority not available now",
+        "The certificate authority is busy or under maintenance, and said when to come back. Automatic renewal waits until then. Check its status page if it repeats.");
 
     public static readonly ErrorCode DnsValidationUnavailable = new("SSL3001", nameof(DnsValidationUnavailable), "DNS validation not available",
         "This SSLense process cannot use DNS validation. Use the app or the CLI on the server, or HTTP validation.");
@@ -873,6 +876,7 @@ public static class ErrorCodes
         EabKeyInvalid,
         RevocationFailed,
         NoAcmeAccount,
+        AcmeServerBusy,
         DnsValidationUnavailable,
         AcmeDnsTooManyValues,
         NoPublicNameServers,

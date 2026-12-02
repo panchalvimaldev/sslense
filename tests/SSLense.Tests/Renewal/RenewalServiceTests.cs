@@ -558,6 +558,53 @@ public sealed class RenewalServiceTests
     }
 
     [Theory]
+    [InlineData(true, 30, 0.5, 0.5)]
+    [InlineData(true, 30, 34, 34)]
+    [InlineData(true, 1, 34, 34)]
+    [InlineData(false, 30, 0.5, 1)]
+    [InlineData(false, 30, 5, 5)]
+    [InlineData(false, 1, 5, 5)]
+    public void GetRetryDelay_NeverAsksBeforeTheCaAllows(bool rateLimited, int daysRemaining, double retryAfterHours, double expectedHours) =>
+        Assert.Equal(
+            TimeSpan.FromHours(expectedHours),
+            RenewalService.GetRetryDelay(1, rateLimited, TimeSpan.FromDays(daysRemaining), retryAfter: TimeSpan.FromHours(retryAfterHours)));
+
+    [Theory]
+    [InlineData(null, 0.5, true)]
+    [InlineData("SSL2021: refused", 0.5, true)]
+    [InlineData("SSL2025: rate limit reached", 0.5, false)]
+    [InlineData("SSL2025: rate limit reached", 34, true)]
+    public async Task RenewAsync_RateLimited_WaitsForRetryAfter_AndDoesNotNotifyForEachShortWait(string? lastMessage, double hours, bool notified)
+    {
+        var certificate = CreateCertificate(DateTimeOffset.UtcNow.AddDays(5));
+        if (lastMessage is not null)
+        {
+            certificate = certificate with { LastRenewalSucceeded = false, LastRenewalMessage = lastMessage, ConsecutiveFailures = 1 };
+        }
+
+        var managed = new Mock<IManagedCertificateStore>(MockBehavior.Strict);
+        managed.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([certificate]);
+        DateTimeOffset? recordedRetry = null;
+        managed.Setup(value => value.RecordRenewalFailureAsync(
+                "My Site", It.IsAny<DateTimeOffset>(), It.IsAny<string>(), It.IsAny<DateTimeOffset>(), CancellationToken.None))
+            .Callback<string, DateTimeOffset, string, DateTimeOffset, CancellationToken>((_, _, _, at, _) => recordedRetry = at)
+            .ReturnsAsync((ManagedCertificate?)null);
+        var retryAt = DateTimeOffset.UtcNow.AddHours(hours);
+        var acme = new Mock<IAcmeService>(MockBehavior.Strict);
+        acme.Setup(value => value.IssueAsync(It.IsAny<AcmeIssueRequest>(), null, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AcmeRateLimitedException("rate limit reached", retryAt: retryAt));
+        var notifier = new Mock<INotifier>();
+        var service = CreateService(managed, MockConfig(), acme, notifier: notifier);
+
+        await service.RenewAsync(new RenewalRequest(All: true, Scheduled: true));
+
+        Assert.Equal(retryAt, recordedRetry);
+        notifier.Verify(
+            value => value.NotifyAsync(It.IsAny<NotificationMessage>(), It.IsAny<CancellationToken>()),
+            notified ? Times.Once() : Times.Never());
+    }
+
+    [Theory]
     [InlineData(1, true, false, false)]
     [InlineData(2, true, false, false)]
     [InlineData(3, true, false, true)]

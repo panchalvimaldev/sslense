@@ -361,9 +361,16 @@ internal sealed class RenewalService : IRenewalService
     {
         var now = DateTimeOffset.UtcNow;
         var rateLimited = exception is AcmeRateLimitedException;
+        var retryAfter = (exception as AcmeRetryLaterException)?.RetryAt - now;
         var failures = certificate.ConsecutiveFailures + 1;
         var usedUpCertificate = certificate.IsShared() && exception is IisBindingException;
-        var nextRetryAt = now + GetRetryDelay(failures, rateLimited, certificate.NotAfter - now, usedUpCertificate);
+        var nextRetryAt = now + GetRetryDelay(failures, rateLimited, certificate.NotAfter - now, usedUpCertificate, retryAfter);
+
+        // A CA may ask for short waits; only the first limit in a row, or a long wait, is worth a message of its own.
+        var notableLimit = rateLimited &&
+            (certificate.LastRenewalSucceeded != false ||
+             certificate.LastRenewalMessage?.StartsWith(ErrorCodes.AcmeRateLimited.Code, StringComparison.Ordinal) != true ||
+             nextRetryAt - now >= RateLimitedRetryDelay);
         var updated = await _managedStore.RecordRenewalFailureAsync(
                 certificate.SiteName,
                 now,
@@ -379,7 +386,7 @@ internal sealed class RenewalService : IRenewalService
 
         var message = $"{ErrorCode.Describe(exception)} Next automatic attempt: {nextRetryAt:yyyy-MM-dd HH:mm} UTC.";
         progress?.Report(new ProgressEvent("retry", $"Renewal failed for {certificate.SiteName}. {message}"));
-        if (ShouldNotifyFailure(failures, scheduled, rateLimited))
+        if (ShouldNotifyFailure(failures, scheduled, notableLimit))
         {
             await TryNotifyAsync(
                     new NotificationMessage(
@@ -404,22 +411,31 @@ internal sealed class RenewalService : IRenewalService
 
     /// <param name="usedUpCertificate">
     /// A shared certificate was issued and could not be used. Each retry would use another of the CA's weekly certificates,
-    /// so it waits as long as a rate limit, until close to expiry.
+    /// so it waits a day, until close to expiry.
     /// </param>
-    internal static TimeSpan GetRetryDelay(int consecutiveFailures, bool rateLimited, TimeSpan remainingLifetime, bool usedUpCertificate = false)
+    /// <param name="retryAfter">How long the CA asked to be left alone. SSLense never asks sooner, even close to expiry.</param>
+    internal static TimeSpan GetRetryDelay(int consecutiveFailures, bool rateLimited, TimeSpan remainingLifetime, bool usedUpCertificate = false, TimeSpan? retryAfter = null)
     {
-        var delay = rateLimited || usedUpCertificate
+        if (rateLimited)
+        {
+            return retryAfter ?? RateLimitedRetryDelay;
+        }
+
+        var delay = usedUpCertificate
             ? RateLimitedRetryDelay
             : RetryDelays[Math.Clamp(consecutiveFailures, 1, RetryDelays.Length) - 1];
 
-        // Close to expiry, keep trying hourly; a rate limit still waits, because retrying only extends it.
-        return !rateLimited && remainingLifetime < UrgentWindow && delay > UrgentRetryDelay
-            ? UrgentRetryDelay
-            : delay;
+        // Close to expiry, keep trying hourly, unless the CA asked for longer.
+        if (remainingLifetime < UrgentWindow && delay > UrgentRetryDelay)
+        {
+            delay = UrgentRetryDelay;
+        }
+
+        return retryAfter > delay ? retryAfter.Value : delay;
     }
 
-    internal static bool ShouldNotifyFailure(int consecutiveFailures, bool scheduled, bool rateLimited) =>
-        !scheduled || rateLimited || consecutiveFailures == NotifyAfterFailures ||
+    internal static bool ShouldNotifyFailure(int consecutiveFailures, bool scheduled, bool notableLimit) =>
+        !scheduled || notableLimit || consecutiveFailures == NotifyAfterFailures ||
         (consecutiveFailures > NotifyAfterFailures && (consecutiveFailures - NotifyAfterFailures) % 4 == 0);
 
     private async Task CatchUpSitesLeftBehindAsync(
