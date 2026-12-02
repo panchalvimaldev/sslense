@@ -2,6 +2,20 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
+## 0.24.2 (not yet released)
+
+A small update, which uses the same data files as 0.24.0 and 0.24.1. Install it over either.
+
+### Fixed
+
+- **Retry-After while waiting for a certificate authority.** SSLense asked again every few seconds while a name was validated or a certificate was issued, even when a busy certificate authority asked it to wait longer. It now waits as long as it is asked, up to 5 minutes; a certificate authority that asks for longer is left alone, and the next scheduled attempt tries again.
+- **SSLense names itself** in the User-Agent of every request to a certificate authority, in front of the library it uses. Most requests named only the library.
+- **After `adopt`, `import` and `complete`,** the command line says when the daily digest reminds you, instead of a fixed schedule that no longer exists.
+
+### Also
+
+- **Build provenance:** the MSI comes with a signed statement of how and from which source it was built. Check it with `gh attestation verify` ([how](https://docs.sslense.com/security/overview/#releases-are-not-code-signed)).
+
 ## 0.24.1 (December 1, 2026)
 
 A small update to 0.24.0, which uses the same data files. Install it over 0.24.0.
