@@ -9,7 +9,15 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
 {
     private readonly IAcmeAccountStore _accountStore;
     private readonly ISecretProtector _protector;
-    private readonly HttpClient? _httpClient;
+    // Connections are renewed now and then, so the long-running service follows the CA's DNS changes.
+    private static readonly HttpClient SharedHttpClient = new(new AcmeUserAgentHandler(
+        new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) }));
+
+    private static readonly TimeSpan PollLimit = TimeSpan.FromMinutes(5);
+
+    private readonly HttpClient _httpClient;
+    private readonly Func<DateTimeOffset> _now;
+    private readonly Func<TimeSpan, CancellationToken, Task> _delay;
 
     public CertesAcmeProtocolClient(IAcmeAccountStore accountStore, ISecretProtector protector)
         : this(accountStore, protector, null)
@@ -17,14 +25,24 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
     }
 
     /// <param name="httpClient">Only for tests against a local CA such as Pebble, whose certificate only they trust.</param>
-    internal CertesAcmeProtocolClient(IAcmeAccountStore accountStore, ISecretProtector protector, HttpClient? httpClient)
+    /// <param name="now">Only for tests: the time, which <paramref name="delay"/> moves on.</param>
+    internal CertesAcmeProtocolClient(
+        IAcmeAccountStore accountStore,
+        ISecretProtector protector,
+        HttpClient? httpClient,
+        Func<DateTimeOffset>? now = null,
+        Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
         _accountStore = accountStore;
         _protector = protector;
-        _httpClient = httpClient;
+        _httpClient = httpClient ?? SharedHttpClient;
+        _now = now ?? (() => DateTimeOffset.UtcNow);
+        _delay = delay ?? Task.Delay;
     }
 
-    private IAcmeHttpClient? Http(Uri directoryUri) => _httpClient is null ? null : new AcmeHttpClient(directoryUri, _httpClient);
+    private AcmeHttpClient Http(Uri directoryUri) => new(directoryUri, _httpClient);
+
+    private AcmePoller NewPoller(TimeSpan pause, TimeSpan patience) => new(pause, patience, PollLimit, _now, _delay);
 
     public Task<IAcmeOrderSession> CreateOrderAsync(
         string email,
@@ -130,7 +148,7 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
                 challenge));
         }
 
-        return new CertesOrderSession(order, challenges, authority, options);
+        return new CertesOrderSession(order, challenges, authority, options, NewPoller);
     }
 
     private async Task<IAcmeOrderSession> CreateDnsOrderCoreAsync(
@@ -171,7 +189,7 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
                 challenge));
         }
 
-        return new CertesOrderSession(order, challenges, authority, options);
+        return new CertesOrderSession(order, challenges, authority, options, NewPoller);
     }
 
     public async Task RevokeAsync(
@@ -376,13 +394,16 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
         private readonly IReadOnlyList<CertesChallenge> _challenges;
         private readonly CertificateAuthority _authority;
         private readonly AcmeOrderOptions _options;
+        private readonly Func<TimeSpan, TimeSpan, AcmePoller> _newPoller;
 
         public CertesOrderSession(
             IOrderContext order,
             IReadOnlyList<CertesChallenge> challenges,
             CertificateAuthority authority,
-            AcmeOrderOptions options)
+            AcmeOrderOptions options,
+            Func<TimeSpan, TimeSpan, AcmePoller> newPoller)
         {
+            _newPoller = newPoller;
             _options = options;
             _order = order;
             _challenges = challenges;
@@ -418,8 +439,8 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
             var item = _challenges.Single(candidate => candidate.Model.Equals(challenge));
             await item.Context.Validate().WaitAsync(cancellationToken).ConfigureAwait(false);
 
-            var deadline = DateTimeOffset.UtcNow.AddMinutes(2);
-            while (DateTimeOffset.UtcNow < deadline)
+            var poller = _newPoller(TimeSpan.FromSeconds(3), TimeSpan.FromMinutes(2));
+            do
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var authorization = await item.Authorization.Resource()
@@ -443,9 +464,8 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
                     throw new SslenseException(ErrorCodes.AcmeValidationFailed, 
                         $"{item.Method} validation failed for '{item.Host}': {detail}");
                 }
-
-                await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
             }
+            while (await poller.WaitAsync(item.Authorization.RetryAfter, cancellationToken).ConfigureAwait(false));
 
             throw new TimeoutException(
                 ErrorCodes.AcmeValidationTimeout.Format($"Timed out waiting for {item.Method} validation of '{item.Host}'. " +
@@ -484,9 +504,10 @@ internal sealed class CertesAcmeProtocolClient : IAcmeProtocolClient
         private async Task<CertificateChain> FinalizeAndDownloadAsync(byte[] certificateRequest, CancellationToken cancellationToken)
         {
             var order = await _order.Finalize(certificateRequest).WaitAsync(cancellationToken).ConfigureAwait(false);
-            for (var attempt = 0; order.Status is Certes.Acme.Resource.OrderStatus.Ready or Certes.Acme.Resource.OrderStatus.Processing && attempt < 60; attempt++)
+            var poller = _newPoller(TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1));
+            while (order.Status is Certes.Acme.Resource.OrderStatus.Ready or Certes.Acme.Resource.OrderStatus.Processing &&
+                   await poller.WaitAsync(_order.RetryAfter, cancellationToken).ConfigureAwait(false))
             {
-                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
                 order = await _order.Resource().WaitAsync(cancellationToken).ConfigureAwait(false);
             }
 
