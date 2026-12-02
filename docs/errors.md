@@ -354,7 +354,7 @@ Select at least one host name, or add a named binding to the site in IIS Manager
 
 ### SSL2025: Rate limit reached
 
-The certificate authority's limit for this account or these names was reached. SSLense waits and tries again at a later scheduled check; retrying sooner only extends the limit.
+The certificate authority's limit for this account or these names was reached. Automatic renewal waits until the time the authority gives, or a day when it gives none. Wait at least as long before trying by hand; retrying sooner only extends the limit.
 
 <a id="ssl2026"></a>
 
@@ -391,6 +391,12 @@ The certificate authority did not revoke the certificate; the message gives its 
 ### SSL2031: No ACME account for the certificate authority
 
 SSLense has not created an account with this certificate authority yet; it creates one with the first certificate. There is no key to replace.
+
+<a id="ssl2032"></a>
+
+### SSL2032: Certificate authority not available now
+
+The certificate authority is busy or under maintenance, and said when to come back. Automatic renewal waits until then. Check its status page if it repeats.
 
 ## SSL3xxx: DNS validation
 
