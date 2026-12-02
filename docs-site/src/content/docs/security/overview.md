@@ -28,7 +28,7 @@ SSLense is a free, volunteer-run project, and its releases are not signed with a
 
 Windows SmartScreen may warn about an unsigned installer it has not seen often. [Install](/get-started/install/#if-smartscreen-warns) explains what that means and what to do.
 
-**Build provenance,** from the first release after 0.24.1: each MSI comes with a signed statement that it was built by SSLense's release workflow on GitHub, from the tagged source code, and not changed since. It's published as a GitHub attestation and attached to the release as `SSLense-<version>-x64.msi.sigstore.json`. With the [GitHub CLI](https://cli.github.com/), check a downloaded MSI with:
+**Build provenance,** from 0.24.2: each MSI comes with a signed statement that it was built by SSLense's release workflow on GitHub, from the tagged source code, and not changed since. It's published as a GitHub attestation and attached to the release as `SSLense-<version>-x64.msi.sigstore.json`. With the [GitHub CLI](https://cli.github.com/), check a downloaded MSI with:
 
 ```powershell
 gh attestation verify .\SSLense-<version>-x64.msi --repo panchalvimaldev/sslense
