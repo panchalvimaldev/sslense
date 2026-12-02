@@ -42,7 +42,7 @@ This proves where the file came from. It is not a code-signing certificate, so i
 - Every build checks every package, including the ones they bring in, against the NuGet advisory database, and **fails on any known vulnerability**. A release cannot be built with one.
 - Each release has a **software bill of materials** (CycloneDX), `SSLense-<version>-sbom.cdx.json`, next to the MSI, listing every package the apps ship with and its version.
 - Dependabot proposes updates every week.
-- The build workflows use actions pinned to exact commits, each job gets only the permissions it needs, and every change is scanned with GitHub's CodeQL. The repository's practices are scored by [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/panchalvimaldev/sslense).
+- The build workflows use actions pinned to exact commits, each job gets only the permissions it needs, and every change is scanned with GitHub's CodeQL. The repository's practices are scored by [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/panchalvimaldev/sslense). SSLense holds the [OpenSSF Best Practices](https://www.bestpractices.dev/projects/17355) passing badge, a self-assessment whose answers are public.
 
 ## Report a problem
 
