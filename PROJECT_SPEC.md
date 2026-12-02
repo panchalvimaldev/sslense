@@ -22,7 +22,7 @@ The tool ships with **both a GUI (WPF desktop app) and a CLI**. Both are thin fr
 - CLI: `System.CommandLine`
 - GUI: **WPF** on .NET 10 (`net10.0-windows`), MVVM pattern with `CommunityToolkit.Mvvm`. Keep styling simple and clean (default Windows look is fine).
 - Config/state: JSON files under `%ProgramData%\SSLense\`
-- Tests: xUnit + Moq
+- Tests: xUnit + Moq; coverage with `coverlet.collector`
 - Windows Service hosting for renewal: `Microsoft.Extensions.Hosting.WindowsServices`
 
 ## 3. Solution structure

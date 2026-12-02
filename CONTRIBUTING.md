@@ -43,6 +43,12 @@ dotnet test .\SSLense.sln
 
 Both must pass with no warnings; warnings are treated as errors.
 
+CI also reports coverage of Core and the app, with no minimum: open a CI run to see its summary. To measure it yourself:
+
+```powershell
+dotnet test ./SSLense.sln --settings ./tests/coverage.runsettings --collect "XPlat Code Coverage" --results-directory ./artifacts/coverage
+```
+
 To try a change on an IIS machine, run the apps from an Administrator terminal (use Let's Encrypt staging):
 
 ```powershell

@@ -51,4 +51,17 @@ jobs:
 
       # Unit tests use mocks and local resources only; nothing contacts Let's Encrypt or any other CA.
       - name: Test
-        run: dotnet test SSLense.sln -c Release --no-build -nologo
+        run: dotnet test SSLense.sln -c Release --no-build -nologo --settings tests/coverage.runsettings --collect "XPlat Code Coverage" --results-directory artifacts/coverage
+
+      # Reported, with no minimum. The tests do not load the CLI or the service, so neither is included.
+      - name: Coverage summary
+        shell: pwsh
+        run: |
+          $file = Get-ChildItem artifacts/coverage -Recurse -Filter coverage.cobertura.xml | Select-Object -First 1
+          if (-not $file) { throw 'No coverage report was written.' }
+          [xml]$report = Get-Content $file.FullName -Raw
+          $rows = @($report.coverage.packages.package) + $report.coverage | ForEach-Object {
+            $name = if ($_.LocalName -eq 'package') { $_.GetAttribute('name') } else { 'Both' }
+            '| {0} | {1:P1} | {2:P1} |' -f $name, [double]$_.GetAttribute('line-rate'), [double]$_.GetAttribute('branch-rate')
+          }
+          @('| Project | Lines | Branches |', '|---|---|---|') + $rows | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
