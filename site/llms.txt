@@ -24,5 +24,5 @@
 - Reminders: one daily digest, only when a certificate needs attention, from a configurable number of days before expiry (default 30) until it is renewed; snooze or turn off per certificate; optional weekly summary; an option to keep reminding about automatic certificates until they renew; shows when the next email is due and logs why each certificate was included or skipped
 - Daily checks: report-only pre-flight checks in the 30 days before each automatic renewal, and a comparison of the certificate served on port 443 from the server with the one SSLense expects; problems are reported after two failures in a row
 - License: Apache License 2.0
-- Status: released (0.24.0); releases are not code-signed, and each has a SHA-256 checksum and a software bill of materials
+- Status: released; releases are not code-signed, and each has a SHA-256 checksum and a software bill of materials
 - Support: GitHub issues; security reports through GitHub private vulnerability reporting
