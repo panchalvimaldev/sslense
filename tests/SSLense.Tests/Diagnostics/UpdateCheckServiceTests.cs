@@ -1,5 +1,7 @@
 using System.Net;
+using System.Security.Authentication;
 using System.Text;
+using System.Text.Json;
 using Moq;
 using SSLense.Core.Config;
 using SSLense.Core.Diagnostics;
@@ -54,7 +56,7 @@ public sealed class UpdateCheckServiceTests
 
         Assert.Null(result.Update);
         Assert.Null(result.Problem);
-        Assert.Equal(0, github.ApiCalls + github.PageCalls);
+        Assert.Equal(0, github.ApiCalls + github.PageCalls + github.DocsCalls);
     }
 
     [Theory]
@@ -132,6 +134,89 @@ public sealed class UpdateCheckServiceTests
         Assert.Contains("did not lead to a release", result.Problem, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("0.23.9", "0.24.4")]
+    [InlineData("0.24.4", null)]
+    [InlineData("0.25.0", null)]
+    public async Task WhenGitHubIsNotTrusted_TheDocsSiteIsAsked(string current, string? expected)
+    {
+        // Found with 0.24.3: a server without the root GitHub's certificate needs, which Windows had not downloaded.
+        var result = await Service(new GitHub(Api: null) { Docs = (HttpStatusCode.OK, """{"version":"0.24.4"}""") }, current).CheckWithReasonAsync();
+
+        Assert.Equal(expected, result.Update?.LatestVersion);
+        Assert.Null(result.Problem);
+        if (expected is not null)
+        {
+            Assert.Equal("https://github.com/panchalvimaldev/sslense/releases/tag/v0.24.4", result.Update!.ReleaseUrl.ToString());
+        }
+    }
+
+    [Fact]
+    public async Task WhenGitHubAnswers_TheDocsSiteIsNotAsked()
+    {
+        var github = new GitHub(Api: (HttpStatusCode.Forbidden, "limit"), Page: LatestTag);
+        await Service(github, "0.23.9").CheckWithReasonAsync();
+
+        Assert.Equal(0, github.DocsCalls);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, "", "HTTP 404")]
+    [InlineData(HttpStatusCode.OK, "<html></html>", "not a version")]
+    [InlineData(HttpStatusCode.OK, "[]", "not a version")]
+    [InlineData(HttpStatusCode.OK, "{}", "not a version")]
+    [InlineData(HttpStatusCode.OK, """{"version":7}""", "not a version")]
+    [InlineData(HttpStatusCode.OK, """{"version":null}""", "not a version")]
+    [InlineData(HttpStatusCode.OK, """{"version":"0.99.0/../../evil"}""", "not a version")]
+    public async Task AnOddDocsAnswer_IsAProblem(HttpStatusCode status, string body, string problem)
+    {
+        var result = await Service(new GitHub(Api: null) { Docs = (status, body) }, "0.1.0").CheckWithReasonAsync();
+
+        Assert.Null(result.Update);
+        Assert.Contains(problem, result.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ACertificateWindowsDoesNotTrust_SaysWhyAndWhatToDo()
+    {
+        var github = new GitHub(Api: null)
+        {
+            Failure = new HttpRequestException("The SSL connection could not be established, see inner exception.",
+                new AuthenticationException("The remote certificate is invalid because of errors in the certificate chain: PartialChain"))
+        };
+        var result = await Service(github, "0.1.0").CheckWithReasonAsync();
+
+        Assert.DoesNotContain("inner exception", result.Problem, StringComparison.Ordinal);
+        Assert.Contains("chain: PartialChain.", result.Problem, StringComparison.Ordinal);
+        Assert.Equal(2, result.Problem!.Split("ctldl.windowsupdate.com").Length);
+    }
+
+    [Fact]
+    public async Task ATimeout_IsAProblem()
+    {
+        var result = await Service(new GitHub(Api: null) { Failure = new TaskCanceledException() }, "0.1.0").CheckWithReasonAsync();
+
+        Assert.Contains("no answer in time", result.Problem, StringComparison.Ordinal);
+    }
+
+    /// <summary>The published version file and the install page are changed together, after each release.</summary>
+    [Fact]
+    public void ThePublishedVersion_IsTheOneOnTheInstallPage()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "Directory.Build.props")))
+        {
+            root = root.Parent!;
+        }
+
+        var site = Path.Combine(root.FullName, "docs-site");
+        using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(site, "public", "latest-version.json")));
+        var version = file.RootElement.GetProperty("version").GetString();
+
+        Assert.True(Version.TryParse(version, out _));
+        Assert.Contains($"$version = '{version}'", File.ReadAllText(Path.Combine(site, "src", "content", "docs", "get-started", "install.md")), StringComparison.Ordinal);
+    }
+
     private static UpdateCheckService Service(HttpMessageHandler handler, string current, bool enabled = true) =>
         new(Mock.Of<IConfigStore>(value => value.LoadAsync(It.IsAny<CancellationToken>()) == Task.FromResult(new AppConfig { CheckForUpdates = enabled })),
             handler, current);
@@ -146,6 +231,13 @@ public sealed class UpdateCheckServiceTests
 
         public int PageCalls { get; private set; }
 
+        /// <summary>What docs.sslense.com answers (null: unreachable).</summary>
+        public (HttpStatusCode Status, string Body)? Docs { get; init; }
+
+        public int DocsCalls { get; private set; }
+
+        public Exception Failure { get; init; } = new HttpRequestException("No route to host.");
+
         public string UserAgent { get; private set; } = string.Empty;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -156,13 +248,21 @@ public sealed class UpdateCheckServiceTests
                 ApiCalls++;
                 return Api is { } answer
                     ? Task.FromResult(new HttpResponseMessage(answer.Status) { Content = new StringContent(answer.Body, Encoding.UTF8, "application/json"), RequestMessage = request })
-                    : Task.FromException<HttpResponseMessage>(new HttpRequestException("No route to host."));
+                    : Task.FromException<HttpResponseMessage>(Failure);
+            }
+
+            if (request.RequestUri.Host == "docs.sslense.com")
+            {
+                DocsCalls++;
+                return Docs is { } docs
+                    ? Task.FromResult(new HttpResponseMessage(docs.Status) { Content = new StringContent(docs.Body, Encoding.UTF8, "application/json"), RequestMessage = request })
+                    : Task.FromException<HttpResponseMessage>(Failure);
             }
 
             PageCalls++;
             return Page is { } landed
                 ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html></html>"), RequestMessage = new HttpRequestMessage(HttpMethod.Get, landed) })
-                : Task.FromException<HttpResponseMessage>(new HttpRequestException("No route to host."));
+                : Task.FromException<HttpResponseMessage>(Failure);
         }
     }
 }

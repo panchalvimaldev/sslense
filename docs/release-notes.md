@@ -2,6 +2,15 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
+## 0.24.4 (not yet released)
+
+A small update, which uses the same data files as 0.24.0 to 0.24.3. Install it over any of them.
+
+### Fixed
+
+- **The new-version notice on servers that do not trust GitHub's certificate.** Some servers lack the root it needs, because they cannot download roots from Microsoft. When GitHub cannot be asked, SSLense now reads the newest version from docs.sslense.com, whose Let's Encrypt certificate those servers normally trust ([design](design/version-notice.md)).
+- **When nothing can be asked,** it gives the underlying reason instead of "see inner exception", and the health check says so without a warning, because no certificate depends on it.
+
 ## 0.24.3 (December 3, 2026)
 
 A small update, which uses the same data files as 0.24.0 to 0.24.2. Install it over any of them.

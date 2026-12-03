@@ -102,10 +102,10 @@ internal sealed class HealthCheckService(
                     {
                         { Update: { } update } => new HealthCheckResult("SSLense version", HealthStatus.Warning,
                             ErrorCodes.UpdateAvailable.Format($"SSLense {update.LatestVersion} is available; this is {update.CurrentVersion}."), update.ReleaseUrl.ToString()),
-                        // Not knowing is not the same as up to date, so it is said, as a warning that never fails the check.
-                        { Problem: { } problem } => new HealthCheckResult("SSLense version", HealthStatus.Warning,
-                            $"{updates.CurrentVersion}; could not check for a newer release. {problem}",
-                            "Allow HTTPS to github.com and api.github.com, or turn the check off under Settings › General."),
+                        // Not knowing is not the same as up to date, so it is said, but it needs no attention: no certificate depends on it.
+                        { Problem: { } problem } => new HealthCheckResult("SSLense version", HealthStatus.Pass,
+                            $"{updates.CurrentVersion}; could not check for a newer release, which does not affect certificates. {problem} " +
+                            "Allow HTTPS to api.github.com, github.com or docs.sslense.com, or turn the check off under Settings › General."),
                         _ => Pass("SSLense version", $"{updates.CurrentVersion}; no newer release was found.")
                     }).ConfigureAwait(false);
             }

@@ -25,7 +25,7 @@ The numbers are the schema versions of `managed-certificates.json` and `config.j
 | 0.14.0–0.16.0 | 5 | 6–7 | Sites sharing a certificate; DNS scripts and acme-dns |
 | 0.22.x | 10 | 8 | Deployment steps, no-site certificates, exports, key and order options, key reuse |
 | 0.23.0 | 11 | 8 | Several certificates on one IIS site |
-| 0.24.0–0.24.3 | 21 | 11 | See below; 0.24.1 to 0.24.3 use the same files as 0.24.0 |
+| 0.24.0–0.24.4 | 21 | 11 | See below; 0.24.1 to 0.24.4 use the same files as 0.24.0 |
 
 0.24.0 changes:
 - **Certificates:**
