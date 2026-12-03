@@ -19,7 +19,7 @@ What a server running SSLense must be able to reach, and what must be able to re
 | Your DNS provider's API, such as `api.cloudflare.com`, `route53.amazonaws.com`, `management.azure.com`, `dns.googleapis.com`, `api.digitalocean.com`, the Hetzner DNS API or your acme-dns server | TCP 443 | DNS validation |
 | Your SMTP server | TCP 25, 465 or 587 | Email notifications |
 | Your chat and push services (Teams, Slack, Discord, `api.telegram.org`, `ntfy.sh`), your webhook and heartbeat URLs | TCP 443, or 80 for internal ones | Notifications |
-| `api.github.com`, and `github.com` when the API refuses | TCP 443 | The new-version notice; turn it off in Settings › General |
+| `api.github.com`, `github.com` when the API cannot be asked, and `docs.sslense.com` when neither can | TCP 443 | The new-version notice, which needs only one of them; turn it off in Settings › General |
 | Shares for the Central Certificate Store or other export folders | TCP 445 | Writing exported certificates |
 
 ## DNS

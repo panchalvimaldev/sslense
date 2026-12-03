@@ -19,7 +19,7 @@ public sealed class HealthCheckServiceTests
     [Theory]
     [InlineData(null, null, HealthStatus.Pass, "no newer release was found")]
     [InlineData("0.24.1", null, HealthStatus.Warning, "SSL9007")]
-    [InlineData(null, "GitHub refused the check.", HealthStatus.Warning, "could not check for a newer release. GitHub refused the check.")]
+    [InlineData(null, "GitHub refused the check.", HealthStatus.Pass, "could not check for a newer release, which does not affect certificates. GitHub refused the check.")]
     public async Task RunAsync_SSLenseVersion_TellsCouldNotCheck_FromUpToDate(string? latest, string? problem, HealthStatus expected, string message)
     {
         var updates = new Mock<IUpdateCheckService>();

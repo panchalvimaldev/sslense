@@ -16,7 +16,7 @@ SSLense runs as Administrator, holds ACME account keys and changes IIS. This pag
 
 ## Nothing reaches out to you
 
-SSLense has no server, no account and no telemetry. It connects only to the certificate authorities, DNS providers and notification channels you set up, and, unless you turn it off under **Settings › General**, to GitHub to see whether a newer version exists. No other machine can send it commands. See [network requirements](/reference/network/).
+SSLense has no server, no account and no telemetry. It connects only to the certificate authorities, DNS providers and notification channels you set up, and, unless you turn it off under **Settings › General**, to GitHub, or to docs.sslense.com when GitHub cannot be reached, to see whether a newer version exists. No other machine can send it commands. See [network requirements](/reference/network/).
 
 ## Changes that cannot take a site down
 

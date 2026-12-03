@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using SSLense.Core.Config;
 
@@ -10,21 +11,22 @@ namespace SSLense.Core.Diagnostics;
 public sealed record UpdateInfo(string CurrentVersion, string LatestVersion, Uri ReleaseUrl, bool IsPrerelease);
 
 /// <summary>
-/// What a check found: a newer release, nothing newer (both null), or that GitHub could not be asked
+/// What a check found: a newer release, nothing newer (both null), or that nobody could be asked
 /// (<paramref name="Problem"/>), so "could not check" is never shown as "nothing newer".
 /// </summary>
 public sealed record UpdateCheckResult(UpdateInfo? Update, string? Problem = null);
 
 /// <summary>
 /// Tells the administrator when a newer SSLense is published (docs/design/version-notice.md). It reads the project's
-/// releases on GitHub, never downloads or installs anything, and can be turned off in Settings.
+/// releases on GitHub, or the newest version from the documentation site when GitHub cannot be asked; it never downloads
+/// or installs anything, and can be turned off in Settings.
 /// </summary>
 public interface IUpdateCheckService
 {
-    /// <summary>The newer release, or null when this one is current, the check is off, or GitHub cannot be reached.</summary>
+    /// <summary>The newer release, or null when this one is current, the check is off, or nobody could be asked.</summary>
     Task<UpdateInfo?> CheckAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>The same check, saying why when GitHub could not be asked. With the check off, nothing is asked and nothing is found.</summary>
+    /// <summary>The same check, saying why when nobody could be asked. With the check off, nothing is asked and nothing is found.</summary>
     Task<UpdateCheckResult> CheckWithReasonAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Whether the check is on (Settings › General), so "nothing newer" can be told apart from "not checked".</summary>
@@ -43,6 +45,18 @@ internal sealed class UpdateCheckService : IUpdateCheckService, IDisposable
     /// 60 requests an hour for each address, which is soon used up behind a VPN, proxy or company network that many share.
     /// </summary>
     internal const string LatestReleaseUrl = "https://github.com/panchalvimaldev/sslense/releases/latest";
+
+    /// <summary>
+    /// The newest full release, kept with the documentation (docs-site/public). GitHub's certificate needs a root that some
+    /// servers do not have, because they cannot download roots from Microsoft; this site's is from Let's Encrypt, whose root
+    /// a server that renews with Let's Encrypt already has.
+    /// </summary>
+    internal const string DocsVersionUrl = "https://docs.sslense.com/latest-version.json";
+
+    private const string ReleaseTagUrl = "https://github.com/panchalvimaldev/sslense/releases/tag/v";
+
+    /// <summary>The chain errors of a root Windows does not have or trust, as .NET names them in its messages.</summary>
+    private static readonly string[] UntrustedChain = [nameof(X509ChainStatusFlags.PartialChain), nameof(X509ChainStatusFlags.UntrustedRoot)];
 
     private readonly IConfigStore _configStore;
     private readonly HttpClient _httpClient;
@@ -84,12 +98,24 @@ internal sealed class UpdateCheckService : IUpdateCheckService, IDisposable
             return new UpdateCheckResult(fromApi);
         }
 
-        // Only a notice: when the API cannot answer, the release page can, and if neither can, say so rather than
-        // "nothing newer". It never gets in the way of anything else.
+        // Only a notice: when one cannot answer, the next may, and if none can, say so rather than "nothing newer". It
+        // never gets in the way of anything else.
         var (fromPage, pageProblem) = await AskReleasePageAsync(current, cancellationToken).ConfigureAwait(false);
-        return pageProblem is null
-            ? new UpdateCheckResult(fromPage)
-            : new UpdateCheckResult(null, $"{apiProblem} The release page could not be read either: {pageProblem}");
+        if (pageProblem is null)
+        {
+            return new UpdateCheckResult(fromPage);
+        }
+
+        var (fromDocs, docsProblem) = await AskDocsAsync(current, cancellationToken).ConfigureAwait(false);
+        if (docsProblem is null)
+        {
+            return new UpdateCheckResult(fromDocs);
+        }
+
+        var problem = $"{apiProblem} The release page could not be read either: {pageProblem} Nor could docs.sslense.com: {docsProblem}";
+        return new UpdateCheckResult(null, UntrustedChain.Any(status => problem.Contains(status, StringComparison.Ordinal))
+            ? $"{problem} Windows does not trust a certificate's root: let Windows download roots from ctldl.windowsupdate.com (TCP 80), and check whether something inspects HTTPS."
+            : problem);
     }
 
     /// <summary>Every release, previews included: the newest one, or why the API did not answer.</summary>
@@ -128,7 +154,7 @@ internal sealed class UpdateCheckService : IUpdateCheckService, IDisposable
         }
         catch (Exception exception) when (IsUnreachable(exception, cancellationToken))
         {
-            return (null, $"GitHub could not be reached: {exception.Message}");
+            return (null, $"GitHub could not be reached: {Reason(exception)}");
         }
     }
 
@@ -154,9 +180,46 @@ internal sealed class UpdateCheckService : IUpdateCheckService, IDisposable
         }
         catch (Exception exception) when (IsUnreachable(exception, cancellationToken))
         {
-            return (null, exception.Message);
+            return (null, Reason(exception));
         }
     }
+
+    /// <summary>The newest full release, from the documentation site. Only the version is taken from there; the link is SSLense's own.</summary>
+    private async Task<(UpdateInfo? Update, string? Problem)> AskDocsAsync(Version? current, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = Request(DocsVersionUrl);
+            using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                return (null, $"HTTP {(int)response.StatusCode}.");
+            }
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            if (!Version.TryParse(document.RootElement.GetProperty("version").GetString(), out var latest))
+            {
+                return (null, "its answer was not a version.");
+            }
+
+            return (current is not null && latest > current
+                ? new UpdateInfo(CurrentVersion, latest.ToString(), new Uri(ReleaseTagUrl + latest), false)
+                : null, null);
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            return (null, "its answer was not a version.");
+        }
+        catch (Exception exception) when (IsUnreachable(exception, cancellationToken))
+        {
+            return (null, Reason(exception));
+        }
+    }
+
+    /// <summary>What went wrong, rather than "see inner exception".</summary>
+    private static string Reason(Exception exception) => exception is TaskCanceledException
+        ? "no answer in time."
+        : exception.GetBaseException().Message.TrimEnd('.') + ".";
 
     private HttpRequestMessage Request(string url)
     {
