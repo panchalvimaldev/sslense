@@ -57,6 +57,28 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
             Assert.Equal(2, certificates.AttentionCount);
             Save(window, folder, "01-certificates-summary");
 
+            // A table, not a list beside the details: problems first, then what expires soonest.
+            Assert.Equal(
+                ["shop.example.com", "www.domain3.co.uk", "www.domain1.co.uk", "blog.example.com", "www.domain2.co.uk"],
+                certificates.CertificatesView.Cast<CertificateRowViewModel>().Select(row => row.Title));
+            var table = Find<DataGrid>(window).Single(grid => System.Windows.Automation.AutomationProperties.GetName(grid) == "Certificates");
+            Assert.True(table.IsVisible);
+            // Moving through the table does not open a certificate; Enter does, and the way back returns to the table.
+            table.SelectedIndex = 1;
+            Settle();
+            Assert.True(certificates.ShowOverview);
+            table.Focus();
+            table.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(table)!, 0, System.Windows.Input.Key.Enter) { RoutedEvent = UIElement.PreviewKeyDownEvent });
+            WaitForDetails(certificates.Details);
+            Assert.Equal("www.domain3.co.uk", certificates.SelectedCertificate?.Title);
+            Assert.False(table.IsVisible);
+            var back = Find<Button>(window).Single(button => button.IsVisible && System.Windows.Automation.AutomationProperties.GetName(button) == "Back to all certificates");
+            back.Command.Execute(null);
+            Settle();
+            Assert.True(certificates.ShowOverview);
+            Assert.True(table.IsVisible);
+
             certificates.SelectedCertificate = certificates.Certificates.Single(row => row.Title == "www.domain3.co.uk");
             WaitForDetails(certificates.Details);
             Assert.Equal("Main/www.domain3.co.uk", certificates.Details.SelectedSite);

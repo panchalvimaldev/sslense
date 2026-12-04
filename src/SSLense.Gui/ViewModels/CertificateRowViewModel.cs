@@ -22,7 +22,12 @@ public sealed class CertificateRowViewModel
         IsNoSite = status.NoSite;
         IisSite = status.NoSite ? status.SiteName : ManagedCertificateNames.IisSiteOf(status.SiteName);
         IsRemote = status.Source == CertificateSource.Remote;
-        GroupName = IsRemote ? "On other machines" : status.NoSite ? "Not on an IIS site" : $"IIS site · {IisSite}";
+        SiteColumn = IsRemote ? "Another machine" : status.NoSite ? "No IIS site" : others.Count switch
+        {
+            0 => IisSite,
+            1 => $"{IisSite} +1 site",
+            _ => $"{IisSite} +{others.Count} sites"
+        };
         Expiry = status.NotAfter;
         DaysRemaining = status.DaysRemaining;
         Thumbprint = status.Thumbprint;
@@ -116,6 +121,9 @@ public sealed class CertificateRowViewModel
                     : "SSLense renews it automatically before it expires. Nothing to do.";
         }
 
+        Urgency = StatusKey switch { "Red" => 0, "Amber" => 1, _ => 2 };
+        ExpiryText = status.NotAfter.ToLocalTime().ToString("dd MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
+        TimeLeft = status.DaysRemaining < 0 ? $"expired {Days(-status.DaysRemaining)} ago" : $"{days} left";
         DaysText = status.LastRenewalSucceeded == false
             ? status.DaysRemaining < 0 ? "Renewal failed · expired" : $"Renewal failed · {days} left"
             : status.DaysRemaining < 0
@@ -135,7 +143,17 @@ public sealed class CertificateRowViewModel
     /// <summary>The IIS site the certificate is on, which the list groups by.</summary>
     public string IisSite { get; }
 
-    public string GroupName { get; }
+    /// <summary>The table's Site column: the IIS site and how many others share the certificate, or where else it is.</summary>
+    public string SiteColumn { get; }
+
+    /// <summary>0 when something is wrong, 1 when something is due, 2 when all is well: the table lists problems first.</summary>
+    public int Urgency { get; }
+
+    /// <summary>The expiry date, in this machine's format.</summary>
+    public string ExpiryText { get; }
+
+    /// <summary>"40 days left" or "expired 2 days ago".</summary>
+    public string TimeLeft { get; }
 
     public bool IsNoSite { get; }
 

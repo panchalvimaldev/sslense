@@ -30,7 +30,7 @@ Labels in capitals and terms like "pre-flight" and "thumbprint" add to the weigh
 ```
 
 - **Three tabs** (Certificates, Activity, Settings), and two buttons for everything: **Renew all due** and **Add certificate**.
-- **Certificates** has the list on the left, always visible, grouped by IIS site, each with its days left in green, amber or red, and a filter box. With nothing selected, the right side shows a summary and the certificates that need attention.
+- **Certificates** shows a summary, the certificates that need attention, and a table of every certificate: status in green, amber or red, the certificate, its IIS site, expiry and days left, how it is renewed and its certificate authority. Problems come first, a column header sorts by that column, and a filter box narrows it. Choosing a certificate (a click, or Enter) opens it in place of the table, with **‹ All certificates** and Esc to go back. (Until 0.24.5 the list sat on the left, grouped by IIS site.)
 - **The selected certificate** has one main button that fits it (**Renew now**, **Renew by hand** for manual DNS, **Install renewal** for bought ones), a **⋯** menu for rare actions, and sections as tabs. Sections that do not apply are hidden, such as **Sites** for a certificate that cannot be shared.
 - **Add certificate** starts with where the certificate comes from: free and automatic, bought with a file, bought and the provider needs a request, or already in IIS.
 - **Activity** has the running operation, the health checks and the log.
