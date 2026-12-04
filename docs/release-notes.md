@@ -13,6 +13,7 @@ A small update, which uses the same data files as 0.24.0 to 0.24.4. Install it o
 ### Documentation
 
 - **Windows Server 2016 and Windows 10 version 1607 are supported.** The requirements said Server 2019 or later, but nothing in SSLense needs it: .NET 10 and the IIS features SSLense uses work on Server 2016. Server 2016 was not part of the release test; reports are welcome.
+- **Screenshots have no transparent background.** Their page background was transparent, which a dark page or image viewer shows as black. The app itself was not affected.
 
 ## 0.24.4 (December 3, 2026)
 
