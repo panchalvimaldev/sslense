@@ -33,6 +33,23 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
+    /// <summary>A transparent page shows as black on a dark page or in an image viewer, as one forum reader saw.</summary>
+    [Fact]
+    public void TheDocumentationScreenshots_HaveNoTransparency()
+    {
+        var images = Directory.GetFiles(Path.Combine(RepositoryRoot(), "docs", "images", "app"), "*.png");
+        Assert.NotEmpty(images);
+        foreach (var image in images)
+        {
+            using var file = File.OpenRead(image);
+            var header = new byte[26];
+            file.ReadExactly(header);
+
+            // Byte 25 of a PNG is its colour type: 2 is RGB with no alpha channel.
+            Assert.True(header[25] == 2, $"{Path.GetFileName(image)} has colour type {header[25]}, not RGB without transparency.");
+        }
+    }
+
     [Fact]
     public void TheMainScreens_RenderWithSampleCertificates()
     {
@@ -376,10 +393,21 @@ public sealed class GuiScreenshotTests(ITestOutputHelper output)
         AssertAccessible(window, name);
         var content = (FrameworkElement)window.Content;
         content.UpdateLayout();
-        var bitmap = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        var (width, height) = ((int)content.ActualWidth, (int)content.ActualHeight);
+
+        // The page colour belongs to the window, not its content, so it is drawn first, and the picture is saved without an
+        // alpha channel: a transparent page would show as black on a dark page or in an image viewer.
+        var background = new DrawingVisual();
+        using (var drawing = background.RenderOpen())
+        {
+            drawing.DrawRectangle(window.Background, null, new Rect(0, 0, width, height));
+        }
+
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(background);
         bitmap.Render(content);
         var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        encoder.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(bitmap, PixelFormats.Bgr24, null, 0)));
         using (var file = File.Create(Path.Combine(folder, name + ".png")))
         {
             encoder.Save(file);
