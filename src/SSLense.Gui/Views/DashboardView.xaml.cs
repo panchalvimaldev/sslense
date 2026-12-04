@@ -11,18 +11,9 @@ public partial class DashboardView : UserControl
     {
         InitializeComponent();
 
-        // Back at the table, the keyboard is where it was.
-        IsVisibleChanged += (_, _) => FocusTableWhenShown();
-        DataContextChanged += (_, args) =>
-        {
-            if (args.NewValue is DashboardViewModel model)
-            {
-                model.PropertyChanged += (_, change) =>
-                {
-                    if (change.PropertyName == nameof(DashboardViewModel.ShowOverview)) FocusTableWhenShown();
-                };
-            }
-        };
+        // Back at the table, the keyboard is where it was. Only the view's own elements are watched, so a view the window
+        // replaces is not kept alive by the longer-lived view model.
+        Overview.IsVisibleChanged += (_, _) => FocusTableWhenShown();
     }
 
     /// <summary>
@@ -50,7 +41,7 @@ public partial class DashboardView : UserControl
 
     private void FocusTableWhenShown()
     {
-        if (DataContext is not DashboardViewModel { ShowOverview: true } || !IsVisible) return;
+        if (!Overview.IsVisible) return;
         Dispatcher.BeginInvoke(() =>
         {
             if (CertificateTable.IsVisible && CertificateTable.SelectedItem is { } item &&

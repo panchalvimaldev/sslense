@@ -21,7 +21,7 @@
         </Border>
 
         <!-- Nothing chosen: a summary, and every certificate in a table. -->
-        <Grid Grid.Row="1" Margin="28,24,28,20"
+        <Grid x:Name="Overview" Grid.Row="1" Margin="28,24,28,20"
               Visibility="{Binding ShowOverview, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
