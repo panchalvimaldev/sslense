@@ -12,11 +12,11 @@ Beside them, the header shows the result of the latest health check. The **Stagi
 
 ## Certificates
 
-![The Certificates tab: certificates grouped by IIS site on the left, and a summary with the two that need attention on the right](/images/app/certificates.png)
+![The Certificates tab: a summary, the two certificates that need attention, and a table of all five with status, site, expiry and how each is renewed](/images/app/certificates.png)
 
-On the left, every certificate SSLense manages or watches, grouped by IIS site, with its days left. **Automatic** certificates are renewed by SSLense; **Bought** ones are renewed by you, and SSLense reminds you. Filter the list by domain or site in the box at the top.
+The table lists every certificate SSLense manages or watches, with its status, IIS site, expiry date and days left, and how it is renewed. Problems come first; click a column header to sort by it instead. Click a certificate, or select it and press Enter, to open it, and **‹ All certificates** or Esc to go back. **Automatic** certificates are renewed by SSLense; **Bought** ones are renewed by you, and SSLense reminds you. Filter the table by domain or site in the box above it.
 
-On the right, until you choose a certificate: how many there are, how many need attention, and what to do about each one under **Needs your attention**.
+Above the table: how many certificates there are, how many need attention, and what to do about each one under **Needs your attention**.
 
 ## A certificate
 

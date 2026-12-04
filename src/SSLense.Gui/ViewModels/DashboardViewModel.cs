@@ -10,7 +10,7 @@ using SSLense.Core.Renewal;
 
 namespace SSLense.Gui.ViewModels;
 
-/// <summary>The Certificates tab: the list of managed certificates, grouped by IIS site, and the selected one.</summary>
+/// <summary>The Certificates tab: a table of the managed certificates, or the one chosen from it.</summary>
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly IRenewalService _renewalService;
@@ -72,9 +72,9 @@ public partial class DashboardViewModel : ObservableObject
         ProgressLines.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HasProgress)); OnPropertyChanged(nameof(IsIdle)); };
 
         CertificatesView = new ListCollectionView(Certificates);
-        CertificatesView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CertificateRowViewModel.GroupName)));
-        CertificatesView.SortDescriptions.Add(new SortDescription(nameof(CertificateRowViewModel.IsNoSite), ListSortDirection.Ascending));
-        CertificatesView.SortDescriptions.Add(new SortDescription(nameof(CertificateRowViewModel.IisSite), ListSortDirection.Ascending));
+        // Problems first, then what expires soonest; a column header sorts by that column instead.
+        CertificatesView.SortDescriptions.Add(new SortDescription(nameof(CertificateRowViewModel.Urgency), ListSortDirection.Ascending));
+        CertificatesView.SortDescriptions.Add(new SortDescription(nameof(CertificateRowViewModel.DaysRemaining), ListSortDirection.Ascending));
         CertificatesView.SortDescriptions.Add(new SortDescription(nameof(CertificateRowViewModel.Title), ListSortDirection.Ascending));
         CertificatesView.Filter = item => item is CertificateRowViewModel row && Matches(row);
 
@@ -96,12 +96,12 @@ public partial class DashboardViewModel : ObservableObject
 
     public IRelayCommand DismissNoticeCommand { get; }
 
-    /// <summary>The selected certificate, shown beside the list.</summary>
+    /// <summary>The certificate chosen from the table, shown in place of it.</summary>
     public CertificateDetailsViewModel Details { get; }
 
     public ObservableCollection<CertificateRowViewModel> Certificates { get; } = [];
 
-    /// <summary>The list as shown: grouped by IIS site, sorted and filtered.</summary>
+    /// <summary>The table as shown: sorted and filtered.</summary>
     public ListCollectionView CertificatesView { get; }
 
     /// <summary>Certificates that need the administrator, for the summary shown when none is selected.</summary>

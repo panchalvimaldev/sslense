@@ -12,7 +12,7 @@ SSLense is a Windows application for IIS administrators. It gets free Let's Encr
 
 **Documentation: [docs.sslense.com](https://docs.sslense.com)** · Website: [sslense.com](https://sslense.com)
 
-![The SSLense window: certificates grouped by IIS site, each with its days left, and the two that need attention](docs/images/app/certificates.png)
+![The SSLense window: a summary, the two certificates that need attention, and a table of all of them with their status and days left](docs/images/app/certificates.png)
 
 ## Why SSLense
 
