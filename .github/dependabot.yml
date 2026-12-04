@@ -1,5 +1,6 @@
 # Weekly pull requests for NuGet packages and GitHub Actions with new versions (docs/design/supply-chain.md).
-# Each still needs the owner's review, as AGENTS.md asks for any package change.
+# Each still needs the owner's review, as AGENTS.md asks for any package change. A version must be two weeks old before
+# it is proposed, so a release published by an attacker has time to be noticed and pulled.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -7,6 +8,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 14
     groups:
       microsoft-extensions:
         patterns: ["Microsoft.Extensions.*", "System.*"]
@@ -15,8 +18,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-  # The documentation site's build tools (docs/design/docs-site.md). They never reach the MSI. A version must be two
-  # weeks old before it is proposed, so a package published by an attacker has time to be noticed and pulled.
+    cooldown:
+      default-days: 14
+    groups:
+      # init, analyze and upload-sarif must be the same version, or CodeQL fails; one pull request moves them together.
+      codeql-action:
+        patterns: ["github/codeql-action", "github/codeql-action/*"]
+  # The documentation site's build tools (docs/design/docs-site.md). They never reach the MSI.
   - package-ecosystem: npm
     directory: /docs-site
     schedule:
