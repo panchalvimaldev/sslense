@@ -5,7 +5,7 @@ description: The Windows versions, IIS features, permissions and network access 
 
 ## The server
 
-- **Windows Server 2019 or later**, or **Windows 10 version 1809 or later**, with **IIS** and its **Management Scripts and Tools**.
+- **Windows Server 2016 or later**, or **Windows 10 version 1607 or later**, with **IIS** and its **Management Scripts and Tools**.
 - **Administrator** rights, for the app and the command line. The renewal service runs as LocalSystem.
 - **Nothing else to install.** The MSI includes everything SSLense needs; no separate .NET installation.
 

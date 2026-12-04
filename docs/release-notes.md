@@ -10,6 +10,10 @@ A small update, which uses the same data files as 0.24.0 to 0.24.4. Install it o
 
 - **The Certificates tab is a table.** Every certificate is listed with its status, IIS site, expiry date and days left, how it is renewed and its certificate authority, problems first. Click a column header to sort by it. Choosing a certificate opens it in place of the table; **‹ All certificates** or Esc goes back.
 
+### Documentation
+
+- **Windows Server 2016 and Windows 10 version 1607 are supported.** The requirements said Server 2019 or later, but nothing in SSLense needs it: .NET 10 and the IIS features SSLense uses work on Server 2016. Server 2016 was not part of the release test; reports are welcome.
+
 ## 0.24.4 (December 3, 2026)
 
 A small update, which uses the same data files as 0.24.0 to 0.24.3. Install it over any of them.

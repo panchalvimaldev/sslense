@@ -77,7 +77,7 @@ ManifestVersion: $manifestVersion
 $header.installer.$manifestVersion.schema.json
 PackageIdentifier: $identifier
 PackageVersion: $Version
-MinimumOSVersion: 10.0.17763.0
+MinimumOSVersion: 10.0.14393.0
 InstallerType: wix
 Scope: machine
 InstallModes:

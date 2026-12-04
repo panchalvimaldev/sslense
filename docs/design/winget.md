@@ -19,7 +19,7 @@ winget upgrade panchalvimal.SSLense
 - **The installer entry:**
   - the WiX MSI, per machine, elevating itself;
   - silent and interactive modes;
-  - Windows 10 1809 / Server 2019 or later;
+  - Windows 10 1607 / Server 2016 or later, the oldest versions .NET 10 supports;
   - the MSI's **ProductCode**, read from the built MSI (`-MsiPath`) or given (`-ProductCode`), on the installer and in its Apps & features entry. winget finds the installed copy by it. Without it, the combined test found that winget installed SSLense but then listed it as `ARP\Machine\X64\{…}` and could not uninstall it ("No installed package found"); the script now refuses to run without it;
   - the MSI's fixed **UpgradeCode**, so `winget upgrade` finds every earlier version.
 - **The publisher:** `panchalvimal`, the MSI's manufacturer, so winget matches the entry in Apps & features.
