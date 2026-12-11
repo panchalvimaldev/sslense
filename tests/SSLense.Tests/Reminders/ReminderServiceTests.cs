@@ -72,6 +72,47 @@ public sealed class ReminderServiceTests
     }
 
     [Fact]
+    public async Task CheckAsync_ReportedProblem_IsKeptForTheWindow_AndClearedByAPass()
+    {
+        await _certificates.UpsertAsync(Automatic(daysLeft: 40));
+        await _certificates.UpsertAsync(Imported(daysLeft: 200));
+        NotReady("Api");
+        Served("Shop");
+        var service = CreateService();
+        _clock.Now = _clock.Now.AddHours(1);
+
+        await service.CheckAsync();
+        Assert.Empty((await _state.GetAsync()).CheckProblems!); // One failure is not reported yet, so it is not shown either.
+
+        _clock.Now = _clock.Now.AddDays(1);
+        await service.CheckAsync();
+        var state = await _state.GetAsync();
+        Assert.Contains("'HTTP binding: api.example.com' failed", state.ReadinessProblem("Api"), StringComparison.Ordinal);
+        Assert.NotNull(state.ServedProblem("Shop"));
+        Assert.Null(state.ServedProblem("Api"));
+        Assert.Equal(new DateOnly(2026, 12, 2), state.LastChecksDate);
+
+        _clock.Now = _clock.Now.AddDays(1);
+        Ready("Api");
+        Served();
+        await service.CheckAsync();
+        state = await _state.GetAsync();
+        Assert.Null(state.ReadinessProblem("Api"));
+        Assert.Null(state.ServedProblem("Shop"));
+    }
+
+    [Fact]
+    public async Task PreviewAsync_KeepsNoProblems()
+    {
+        await _certificates.UpsertAsync(Automatic(daysLeft: 40));
+        NotReady("Api");
+
+        await CreateService().PreviewAsync();
+
+        Assert.Null((await _state.GetAsync()).CheckProblems);
+    }
+
+    [Fact]
     public async Task CheckAsync_ReadinessPass_ResetsTheCount()
     {
         await _certificates.UpsertAsync(Automatic(daysLeft: 40));

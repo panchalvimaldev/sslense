@@ -55,8 +55,11 @@ internal static class StateSchema
 
     public const int PendingRequests = 1;
 
-    /// <summary>Version 2 adds the proactive-check failure counts, which default to none.</summary>
-    public const int ReminderState = 2;
+    /// <summary>
+    /// Version 2 adds the proactive-check failure counts, which default to none. Version 3 adds the problems the checks last
+    /// reported, which default to none.
+    /// </summary>
+    public const int ReminderState = 3;
 
     public const int History = 1;
 

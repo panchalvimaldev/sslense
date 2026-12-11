@@ -93,8 +93,8 @@ internal sealed class ReminderService(
 
     /// <summary>A brief outage or a site restart should not cause an email.</summary>
     private const int FailuresBeforeReporting = 2;
-    private const string ReadinessPrefix = "readiness:";
-    private const string ServedPrefix = "served:";
+    private const string ReadinessPrefix = ReminderState.ReadinessPrefix;
+    private const string ServedPrefix = ReminderState.ServedPrefix;
 
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
 
@@ -140,7 +140,7 @@ internal sealed class ReminderService(
         results.AddRange(digest.Decisions.Select(decision => new ReminderCheckResult($"Reminder check: {decision.LogLine}")));
         if (!digest.HasContent)
         {
-            await MarkHandledAsync(settings, today, weekly, build.CheckFailures).ConfigureAwait(false);
+            await MarkHandledAsync(settings, today, weekly, build.CheckFailures, build.CheckProblems).ConfigureAwait(false);
             results.Add(new ReminderCheckResult("No certificate needs a reminder today."));
             return results;
         }
@@ -153,7 +153,7 @@ internal sealed class ReminderService(
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             await stateStore.UpdateAsync(
-                    current => Task.FromResult(current with { CheckFailures = build.CheckFailures, LastChecksDate = today }),
+                    current => Task.FromResult(current with { CheckFailures = build.CheckFailures, CheckProblems = build.CheckProblems, LastChecksDate = today }),
                     CancellationToken.None)
                 .ConfigureAwait(false);
             results.Add(new ReminderCheckResult($"Could not send the reminder digest: {exception.Message} It will be retried at the next check.", Failed: true));
@@ -161,7 +161,7 @@ internal sealed class ReminderService(
         }
 
         await managedStore.RecordRemindersAsync(digest.ToRecords(), now, CancellationToken.None).ConfigureAwait(false);
-        await MarkHandledAsync(settings, today, weekly, build.CheckFailures).ConfigureAwait(false);
+        await MarkHandledAsync(settings, today, weekly, build.CheckFailures, build.CheckProblems).ConfigureAwait(false);
         results.Add(new ReminderCheckResult(
             $"Sent the reminder digest: {digest.NeedsAttention.Count} need attention, {digest.Upcoming.Count} upcoming automatic renewal(s)" +
             $"{(weekly ? ", weekly summary" : string.Empty)}."));
@@ -169,7 +169,12 @@ internal sealed class ReminderService(
     }
 
     /// <param name="handledWith">The settings today's digest was built from.</param>
-    private Task MarkHandledAsync(ReminderConfig handledWith, DateOnly today, bool weekly, IReadOnlyDictionary<string, int> checkFailures) =>
+    private Task MarkHandledAsync(
+        ReminderConfig handledWith,
+        DateOnly today,
+        bool weekly,
+        IReadOnlyDictionary<string, int> checkFailures,
+        IReadOnlyDictionary<string, string> checkProblems) =>
         stateStore.UpdateAsync(
             async state =>
             {
@@ -181,6 +186,7 @@ internal sealed class ReminderService(
                     LastDigestDate = current.Reminders == handledWith ? today : state.LastDigestDate,
                     LastWeeklySummaryDate = weekly ? today : state.LastWeeklySummaryDate,
                     CheckFailures = checkFailures,
+                    CheckProblems = checkProblems,
                     LastChecksDate = today
                 };
             },
@@ -343,7 +349,11 @@ internal sealed class ReminderService(
     /// The state to count check failures from, for the real digest, which reports a problem only after two daily failures
     /// in a row. Null for a preview or sample, which shows every current problem and counts nothing.
     /// </param>
-    private async Task<(ReminderDigest Digest, IReadOnlyList<string> Errors, IReadOnlyDictionary<string, int> CheckFailures)> BuildAsync(
+    private async Task<(
+        ReminderDigest Digest,
+        IReadOnlyList<string> Errors,
+        IReadOnlyDictionary<string, int> CheckFailures,
+        IReadOnlyDictionary<string, string> CheckProblems)> BuildAsync(
         AppConfig config,
         DateTimeOffset now,
         bool weeklySummary,
@@ -356,7 +366,7 @@ internal sealed class ReminderService(
         if (!config.Reminders.ProactiveChecks)
         {
             var plain = ReminderDigestBuilder.Build(certificates, config.Reminders, now, scheduled, weeklySummary);
-            return (plain, [], new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase));
+            return (plain, [], new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase), new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
         }
 
         var readiness = await RunCheckAsync(
@@ -374,15 +384,26 @@ internal sealed class ReminderService(
         var increment = countFrom?.LastChecksDate == DateOnly.FromDateTime(now.DateTime) ? 0 : 1;
         CountFailures(failures, ReadinessPrefix, readiness, increment);
         CountFailures(failures, ServedPrefix, served, increment);
+        var readinessProblems = ProblemsToReport(readiness, ReadinessPrefix, failures, countFrom is null);
+        var servedProblems = ProblemsToReport(served, ServedPrefix, failures, countFrom is null);
         var digest = ReminderDigestBuilder.Build(
             certificates,
             config.Reminders,
             now,
             scheduled,
             weeklySummary,
-            ProblemsToReport(readiness, ReadinessPrefix, failures, countFrom is null),
-            ProblemsToReport(served, ServedPrefix, failures, countFrom is null));
-        return (digest, [.. readiness.Errors, .. served.Errors], countFrom is null ? new Dictionary<string, int>() : failures);
+            readinessProblems,
+            servedProblems);
+
+        // What the digest reports is kept, so the GUI and CLI show the same. A preview or sample keeps nothing.
+        var problems = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (countFrom is not null)
+        {
+            foreach (var (site, problem) in readinessProblems) problems[$"{ReadinessPrefix}{site}"] = problem;
+            foreach (var (site, problem) in servedProblems) problems[$"{ServedPrefix}{site}"] = problem;
+        }
+
+        return (digest, [.. readiness.Errors, .. served.Errors], countFrom is null ? new Dictionary<string, int>() : failures, problems);
     }
 
     private async Task<Dictionary<string, DateTimeOffset>> GetScheduledRenewalsAsync(

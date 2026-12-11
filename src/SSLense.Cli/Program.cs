@@ -3065,6 +3065,18 @@ static async Task<int> StatusAsync(
                     Console.WriteLine($"  Next automatic attempt: {status.NextRetryAt:yyyy-MM-dd HH:mm:ss} UTC");
                 }
             }
+
+            // What the daily email reported, so the CLI shows it too.
+            var checkedOn = status.ChecksDate is { } checksDate ? $" ({checksDate:yyyy-MM-dd})" : string.Empty;
+            if (status.ReadinessProblem is { Length: > 0 } notReady)
+            {
+                Console.WriteLine($"  Daily check{checkedOn}: renewal is likely to fail. {notReady}");
+            }
+
+            if (status.ServedProblem is { Length: > 0 } served)
+            {
+                Console.WriteLine($"  Daily check{checkedOn}: a check of what this server serves found a problem. {served}");
+            }
         }
 
         return 0;

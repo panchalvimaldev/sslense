@@ -50,6 +50,7 @@ The chain is not checked here. The health check already reports chain problems f
 - **Preview and sample digest:** they run the checks and show current results without the two-day rule, and record nothing.
 - **Turning it off:** a new setting, on by default: **Check readiness and served certificates daily** in Settings → Reminders, and `reminders set --checks on|off`.
 - **Health page:** the full health check gains a `Served certificate: <site>` entry, so the same answer is available on demand.
+- **In the app and CLI:** the problems the real digest reports are kept in `reminder-state.json` with the day of the checks, and shown in Needs your attention, on the certificate's Status tab, and in `status`. Only that day's reported problems are kept, so a pass, a muted certificate, or one outside the 30-day window clears them at the next daily check. Added after a user received the email while the window showed nothing.
 
 ## 6. Data changes
 
@@ -57,6 +58,7 @@ The chain is not checked here. The health check already reports chain problems f
 |---|---|---|
 | `config.json` | `reminders.proactiveChecks`, default true | 4 → 5 |
 | `reminder-state.json` | Consecutive failure counts per site and check, so a restart does not reset them | 1 → 2 |
+| `reminder-state.json` | The problems the last digest reported, so the app and CLI show them | 2 → 3 |
 
 Both follow the existing pattern: a backup before migration, and refusal of newer schemas.
 

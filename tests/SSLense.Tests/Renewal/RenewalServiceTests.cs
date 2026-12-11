@@ -709,6 +709,44 @@ public sealed class RenewalServiceTests
         Assert.True(result.Succeeded);
     }
 
+    [Fact]
+    public async Task GetStatusAsync_ShowsWhatTheDailyChecksLastReported()
+    {
+        var managed = new Mock<IManagedCertificateStore>(MockBehavior.Strict);
+        managed.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([CreateCertificate(DateTimeOffset.UtcNow.AddDays(20)), CreateCertificate(DateTimeOffset.UtcNow.AddDays(50)) with { SiteName = "Other" }]);
+        var state = new Mock<SSLense.Core.Reminders.IReminderStateStore>(MockBehavior.Strict);
+        state.Setup(value => value.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SSLense.Core.Reminders.ReminderState(
+            LastChecksDate: new DateOnly(2026, 12, 11),
+            CheckProblems: new Dictionary<string, string> { ["readiness:My Site"] = "'HTTP reachability: example.com' failed: Could not reach the host on port 80." }));
+        var service = new RenewalService(managed.Object, MockConfig().Object, new Mock<IAcmeService>(MockBehavior.Strict).Object,
+            new Mock<IIisService>(MockBehavior.Strict).Object, new Mock<ICertificateStore>(MockBehavior.Strict).Object, new Mock<INotifier>().Object,
+            reminderState: state.Object);
+
+        var statuses = await service.GetStatusAsync();
+
+        var site = statuses.Single(value => value.SiteName == "My Site");
+        Assert.Contains("Could not reach the host on port 80", site.ReadinessProblem, StringComparison.Ordinal);
+        Assert.Null(site.ServedProblem);
+        Assert.Equal(new DateOnly(2026, 12, 11), site.ChecksDate);
+        Assert.Null(statuses.Single(value => value.SiteName == "Other").ReadinessProblem);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_ReminderStateThatCannotBeRead_StillListsTheCertificates()
+    {
+        var managed = new Mock<IManagedCertificateStore>(MockBehavior.Strict);
+        managed.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([CreateCertificate(DateTimeOffset.UtcNow.AddDays(20))]);
+        var state = new Mock<SSLense.Core.Reminders.IReminderStateStore>(MockBehavior.Strict);
+        state.Setup(value => value.GetAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidDataException("damaged"));
+        var service = new RenewalService(managed.Object, MockConfig().Object, new Mock<IAcmeService>(MockBehavior.Strict).Object,
+            new Mock<IIisService>(MockBehavior.Strict).Object, new Mock<ICertificateStore>(MockBehavior.Strict).Object, new Mock<INotifier>().Object,
+            reminderState: state.Object);
+
+        Assert.Null(Assert.Single(await service.GetStatusAsync()).ReadinessProblem);
+    }
+
     private sealed class SynchronousProgress(Action<SSLense.Core.ProgressEvent> report) : IProgress<SSLense.Core.ProgressEvent>
     {
         public void Report(SSLense.Core.ProgressEvent value) => report(value);

@@ -9,6 +9,15 @@ Older releases are described on their [GitHub release pages](https://github.com/
 - **.NET runtime 10.0.16.** The runtime bundled into the apps fixes CVE-2026-128145, a denial-of-service vulnerability in .NET (System.Text.Json and the runtime), rated high. 0.24.5 and earlier bundle 10.0.14. The Microsoft.Extensions packages move to 11.0.1 for the same fix.
 - **Dependencies updated:** MailKit 5.1.0, Serilog.Extensions.Hosting 11.0.1, Serilog.Sinks.Console 6.1.2, Serilog.Sinks.File 8.0.0, System.CommandLine 3.0.1, System.Diagnostics.EventLog 11.0.1, and WiX 7.0.1 for the installer. Builds use the .NET SDK 10.0.405.
 
+### Fixed
+
+- **The app now shows what the daily checks email about.** A "renewal is likely to fail" or served-certificate problem in the daily digest only went out by email; the window showed the certificate as healthy. It now appears in **Needs your attention** and on the certificate's Status tab, with the day of the check, and in `SSLense.Cli status`. It clears when the next daily check passes.
+- `reminder-state.json` moves to schema version 3, so 0.24.5 and older cannot read it after the upgrade.
+
+### Documentation
+
+- **"Could not reach the host on port 80" when the site works from outside:** the notifications guide explains NAT loopback and the hosts-file fix.
+
 ## 0.24.5 (December 7, 2026)
 
 A small update, which uses the same data files as 0.24.0 to 0.24.4. Install it over any of them.

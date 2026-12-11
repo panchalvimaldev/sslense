@@ -8,12 +8,27 @@ namespace SSLense.Core.Reminders;
 /// <param name="LastWeeklySummaryDate">The day the weekly summary was last sent.</param>
 /// <param name="CheckFailures">Consecutive days each proactive check has failed, by check and site.</param>
 /// <param name="LastChecksDate">The day failures were last counted, so a retried digest does not count a day twice.</param>
+/// <param name="CheckProblems">
+/// The problems the last daily checks reported, by check and site, the same keys as <paramref name="CheckFailures"/>, so the
+/// GUI and CLI show what the digest said. Only problems that failed often enough to be reported, and only from that day's checks.
+/// </param>
 public sealed record ReminderState(
     DateOnly? LastDigestDate = null,
     DateOnly? LastWeeklySummaryDate = null,
     int SchemaVersion = StateSchema.ReminderState,
     IReadOnlyDictionary<string, int>? CheckFailures = null,
-    DateOnly? LastChecksDate = null);
+    DateOnly? LastChecksDate = null,
+    IReadOnlyDictionary<string, string>? CheckProblems = null)
+{
+    internal const string ReadinessPrefix = "readiness:";
+    internal const string ServedPrefix = "served:";
+
+    /// <summary>The problem the last daily readiness check reported for a managed certificate, if any.</summary>
+    public string? ReadinessProblem(string siteName) => CheckProblems?.GetValueOrDefault($"{ReadinessPrefix}{siteName}");
+
+    /// <summary>The problem the last daily served-certificate check reported for a managed certificate, if any.</summary>
+    public string? ServedProblem(string siteName) => CheckProblems?.GetValueOrDefault($"{ServedPrefix}{siteName}");
+}
 
 public interface IReminderStateStore
 {
