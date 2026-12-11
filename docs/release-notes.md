@@ -2,7 +2,7 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
-## 0.24.6 (not yet released)
+## 0.24.6 (December 11, 2026)
 
 A security update: install it over any 0.24 version soon. Certificates and settings use the same files as 0.24.0 to 0.24.5; only `reminder-state.json` moves to a new version.
 
