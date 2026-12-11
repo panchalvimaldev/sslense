@@ -2,6 +2,13 @@
 
 Older releases are described on their [GitHub release pages](https://github.com/panchalvimaldev/sslense/releases).
 
+## Unreleased
+
+### Security
+
+- **.NET runtime 10.0.16.** The runtime bundled into the apps fixes CVE-2026-128145, a denial-of-service vulnerability in .NET (System.Text.Json and the runtime), rated high. 0.24.5 and earlier bundle 10.0.14. The Microsoft.Extensions packages move to 11.0.1 for the same fix.
+- **Dependencies updated:** MailKit 5.1.0, Serilog.Extensions.Hosting 11.0.1, Serilog.Sinks.Console 6.1.2, Serilog.Sinks.File 8.0.0, System.CommandLine 3.0.1, System.Diagnostics.EventLog 11.0.1, and WiX 7.0.1 for the installer. Builds use the .NET SDK 10.0.405.
+
 ## 0.24.5 (December 7, 2026)
 
 A small update, which uses the same data files as 0.24.0 to 0.24.4. Install it over any of them.

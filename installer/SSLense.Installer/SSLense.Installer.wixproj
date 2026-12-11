@@ -1,4 +1,4 @@
-<Project Sdk="WixToolset.Sdk/7.0.0">
+<Project Sdk="WixToolset.Sdk/7.0.1">
   <!--
     Built by installer\build.ps1, which publishes the apps first and passes PublishDir.
     WiX v7 requires accepting its OSMF EULA (see OSMFEULA.txt in the WixToolset.Sdk package);
@@ -12,8 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="WixToolset.Util.wixext" Version="7.0.0" />
-    <PackageReference Include="WixToolset.UI.wixext" Version="7.0.0" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="7.0.1" />
+    <PackageReference Include="WixToolset.UI.wixext" Version="7.0.1" />
   </ItemGroup>
 
   <Target Name="RequirePublishDir" BeforeTargets="CoreCompile">
