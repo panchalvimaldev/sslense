@@ -12,6 +12,7 @@ Older releases are described on their [GitHub release pages](https://github.com/
 ### Fixed
 
 - **The app now shows what the daily checks email about.** A "renewal is likely to fail" or served-certificate problem in the daily digest only went out by email; the window showed the certificate as healthy. It now appears in **Needs your attention** and on the certificate's Status tab, with the day of the check, and in `SSLense.Cli status`. It clears when the next daily check passes.
+- **"Could not reach the host on port 80" says why.** The check now tells a timeout, a name that cannot be resolved, and a refused connection apart, because each needs a different fix. A timeout is tried once more first: IIS starts an idle site's application pool on the first request, which can take longer than the 10-second limit, so a site that was only slow to start no longer counts as unreachable.
 - `reminder-state.json` moves to schema version 3, so 0.24.5 and older cannot read it after the upgrade.
 
 ### Documentation
