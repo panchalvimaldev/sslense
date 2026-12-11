@@ -93,6 +93,24 @@ public sealed class CertificateRowViewModel
             StatusHead = "A site is still on the previous certificate";
             StatusText = "SSLense keeps trying to move it. Sites has the details and a button to try now.";
         }
+        else if (status.ReadinessProblem is { Length: > 0 } notReady)
+        {
+            // What the daily email said (docs/design/proactive-checks.md): the window shows it too.
+            Status = "Renewal may fail";
+            StatusKey = "Amber";
+            StatusHead = "Renewal is likely to fail";
+            StatusText = $"{CheckedOn(status.ChecksDate)} found a problem: {notReady.TrimEnd('.')}. The check runs from this server, so if " +
+                         "the site works from outside, this server may only be unable to reach its own public address. " +
+                         "The warning clears when the next daily check passes.";
+        }
+        else if (status.ServedProblem is { Length: > 0 } served)
+        {
+            Status = "Check failed";
+            StatusKey = "Amber";
+            StatusHead = "A check of what is served found a problem";
+            StatusText = $"{CheckedOn(status.ChecksDate)} found a problem: {served.TrimEnd('.')}. " +
+                         "The warning clears when the next daily check passes.";
+        }
         else if (status.DaysRemaining <= 30)
         {
             // SSLense cannot renew an imported certificate; the administrator orders the next one.
@@ -206,4 +224,8 @@ public sealed class CertificateRowViewModel
     public string StatusText { get; }
 
     private static string Days(int days) => days == 1 ? "1 day" : $"{days} days";
+
+    private static string CheckedOn(DateOnly? day) => day is { } value
+        ? $"The daily check on {value.ToString("dd MMM", System.Globalization.CultureInfo.CurrentCulture)}"
+        : "The daily check";
 }

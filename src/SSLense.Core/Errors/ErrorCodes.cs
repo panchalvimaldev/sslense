@@ -52,7 +52,7 @@ public static class ErrorCodes
         "Nothing answered with a certificate on that host name and port. Check that the site is started and has an HTTPS binding for the host name.");
 
     public static readonly ErrorCode ChallengeSelfCheckUnreachable = new("SSL1016", nameof(ChallengeSelfCheckUnreachable), "Site not reachable on port 80",
-        "SSLense could not reach the host name on port 80 from this server. Check the DNS record, the firewall, and that the site is started. Behind NAT, check that the server can reach its own public address, or use DNS validation.");
+        "SSLense could not reach the host name on port 80 from this server. Check the DNS record, the firewall, and that the site is started. A site that starts slowly after being idle can time out once; SSLense tries a timeout twice. Behind NAT, check that the server can reach its own public address, or use DNS validation.");
 
     public static readonly ErrorCode ChallengeSelfCheckStatus = new("SSL1017", nameof(ChallengeSelfCheckStatus), "Challenge file not served",
         "The site answered with an error for the challenge file. Check for a rule that redirects or blocks /.well-known/acme-challenge/, authentication on the site, or a missing static file handler.");

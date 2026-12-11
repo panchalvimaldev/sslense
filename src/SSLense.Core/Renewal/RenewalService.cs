@@ -38,6 +38,7 @@ internal sealed class RenewalService : IRenewalService
     private readonly IRenewalInfoProvider _renewalInfoProvider;
     private readonly ICertificateAuthorityRegistry _authorities;
     private readonly ICertificateSharingService? _sharing;
+    private readonly Reminders.IReminderStateStore? _reminderState;
 
     /// <summary>The server's time zone, in which the maintenance window is set; tests choose one.</summary>
     internal TimeZoneInfo TimeZone { get; init; } = TimeZoneInfo.Local;
@@ -52,9 +53,11 @@ internal sealed class RenewalService : IRenewalService
         IRenewalInfoProvider? renewalInfoProvider = null,
         ICertificateAuthorityRegistry? authorities = null,
         ICertificateSharingService? sharing = null,
-        ICertificateHistoryStore? history = null)
+        ICertificateHistoryStore? history = null,
+        Reminders.IReminderStateStore? reminderState = null)
     {
         _history = history;
+        _reminderState = reminderState;
         _sharing = sharing;
         _managedStore = managedStore;
         _configStore = configStore;
@@ -71,6 +74,7 @@ internal sealed class RenewalService : IRenewalService
     {
         var now = DateTimeOffset.UtcNow;
         var records = await _managedStore.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        var checks = await GetReminderStateAsync(cancellationToken).ConfigureAwait(false);
         var statuses = new List<ManagedCertificateStatus>();
         foreach (var value in records.OrderBy(value => value.NotAfter))
         {
@@ -108,10 +112,31 @@ internal sealed class RenewalService : IRenewalService
                 value.PreferredChain,
                 value.Profile,
                 value.ReuseKey,
-                value.RemotePort));
+                value.RemotePort,
+                checks?.ReadinessProblem(value.SiteName),
+                checks?.ServedProblem(value.SiteName),
+                checks?.LastChecksDate));
         }
 
         return statuses;
+    }
+
+    /// <summary>The daily checks' last findings. A state file that cannot be read must not stop the certificates from being listed.</summary>
+    private async Task<Reminders.ReminderState?> GetReminderStateAsync(CancellationToken cancellationToken)
+    {
+        if (_reminderState is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _reminderState.GetAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     public async Task<IReadOnlyList<RenewalResult>> RenewAsync(

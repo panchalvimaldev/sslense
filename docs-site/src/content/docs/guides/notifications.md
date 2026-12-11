@@ -94,6 +94,12 @@ Two daily checks report problems before they cause an outage, in the digest afte
 
 Both run from the server itself, so they show what IIS serves, not what visitors receive through a CDN or proxy.
 
+A problem the digest reports also shows in the app, in **Needs your attention** and on the certificate's **Status** tab, and in `SSLense.Cli status`. It clears when the next daily check passes.
+
+**"Could not reach the host on port 80: it did not answer within 10 seconds, twice"** on a site that works when you test it usually means the site was slow to start: IIS stops an idle application pool after 20 minutes by default and starts it again on the next request. In IIS Manager, set the pool's **Start Mode** to `AlwaysRunning` and its **Idle Time-out** to `0` to avoid it.
+
+**"Could not reach the host on port 80"** when the site works from outside, every time, usually means this server cannot reach its own public address: the router or firewall does not loop the request back (NAT loopback). Let's Encrypt connects from outside, so renewal can still succeed. To let the check reach IIS directly, add the host name to `C:\Windows\System32\drivers\etc\hosts` on the server, for example `127.0.0.1 www.example.com`.
+
 ## Event Log IDs
 
 | ID | Level | Meaning |

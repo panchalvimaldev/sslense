@@ -5,6 +5,9 @@ namespace SSLense.Core.Renewal;
 
 /// <param name="AuthorityName">Display name of the issuing certificate authority profile.</param>
 /// <param name="IsTestAuthority">True when the certificate comes from a test CA that browsers do not trust.</param>
+/// <param name="ReadinessProblem">What the daily readiness check last reported: renewal is likely to fail. Null when nothing.</param>
+/// <param name="ServedProblem">What the daily check of the certificate this server serves last reported. Null when nothing.</param>
+/// <param name="ChecksDate">The day of the daily checks those problems come from.</param>
 public sealed record ManagedCertificateStatus(
     string SiteName,
     IReadOnlyList<string> Hosts,
@@ -38,4 +41,7 @@ public sealed record ManagedCertificateStatus(
     string? PreferredChain = null,
     string? Profile = null,
     bool ReuseKey = false,
-    int? RemotePort = null);
+    int? RemotePort = null,
+    string? ReadinessProblem = null,
+    string? ServedProblem = null,
+    DateOnly? ChecksDate = null);

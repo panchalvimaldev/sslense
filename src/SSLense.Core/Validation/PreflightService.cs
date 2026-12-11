@@ -13,9 +13,11 @@ internal sealed class PreflightService(
     IDnsChallengeService dnsChallenges,
     ISelfHostedChallengeServer? selfHostedServer = null) : IPreflightService, IDisposable
 {
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
+
     private readonly HttpClient _httpClient = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
-        Timeout = TimeSpan.FromSeconds(10)
+        Timeout = RequestTimeout
     };
 
     public Task<IReadOnlyList<PreflightCheck>> CheckAsync(
@@ -74,27 +76,13 @@ internal sealed class PreflightService(
                 hasBinding,
                 hasBinding ? "Port 80 binding is configured." : ErrorCodes.HostHasNoBinding.Format("Add an IIS HTTP binding on port 80 for this host.")));
 
-            try
-            {
-                using var response = await _httpClient.GetAsync(
-                        new UriBuilder(Uri.UriSchemeHttp, host, 80).Uri,
-                        HttpCompletionOption.ResponseHeadersRead,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                results.Add(new PreflightCheck(
-                    $"HTTP reachability: {host}",
-                    true,
-                    $"Host responded with HTTP {(int)response.StatusCode}."));
-            }
-            catch (Exception exception) when (
-                exception is HttpRequestException ||
-                exception is TaskCanceledException && !cancellationToken.IsCancellationRequested)
-            {
-                results.Add(new PreflightCheck(
+            var (statusCode, failure) = await GetPort80Async(host, cancellationToken).ConfigureAwait(false);
+            results.Add(failure is null
+                ? new PreflightCheck($"HTTP reachability: {host}", true, $"Host responded with HTTP {statusCode}.")
+                : new PreflightCheck(
                     $"HTTP reachability: {host}",
                     false,
-                    ErrorCodes.ChallengeSelfCheckUnreachable.Format("Could not reach the host on port 80. Check DNS or tunnel routing and the HTTP Host header.")));
-            }
+                    ErrorCodes.ChallengeSelfCheckUnreachable.Format(UnreachableMessage(failure, retried: true, "Check DNS or tunnel routing and the HTTP Host header."))));
         }
 
         if (string.IsNullOrWhiteSpace(site.PhysicalPath))
@@ -294,13 +282,58 @@ internal sealed class PreflightService(
                     exception is TaskCanceledException && !cancellationToken.IsCancellationRequested)
                 {
                     results.Add(new PreflightCheck(name, false,
-                        ErrorCodes.ChallengeSelfCheckUnreachable.Format("Could not reach the host on port 80. Check DNS, the firewall and NAT for inbound port 80.")));
+                        ErrorCodes.ChallengeSelfCheckUnreachable.Format(UnreachableMessage(exception, retried: false, "Check DNS, the firewall and NAT for inbound port 80."))));
                 }
             }
         }
 
         return results;
     }
+
+    /// <summary>
+    /// The status code, or why the host could not be reached. IIS starts an idle site's application pool on the first
+    /// request, which can take longer than the timeout, so a timeout is tried once more before it counts as a failure.
+    /// </summary>
+    private async Task<(int? StatusCode, Exception? Failure)> GetPort80Async(string host, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var response = await _httpClient.GetAsync(
+                        new UriBuilder(Uri.UriSchemeHttp, host, 80).Uri,
+                        HttpCompletionOption.ResponseHeadersRead,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                return ((int)response.StatusCode, null);
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested && attempt == 1)
+            {
+                // A slow start: the second request finds the site running.
+            }
+            catch (Exception exception) when (
+                exception is HttpRequestException ||
+                exception is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                return (null, exception);
+            }
+        }
+    }
+
+    /// <summary>Why port 80 could not be reached, in words: a timeout, an unknown name and a refused connection need different fixes.</summary>
+    /// <param name="retried">A timeout was tried twice.</param>
+    /// <param name="otherwise">What to check when nothing more specific is known.</param>
+    internal static string UnreachableMessage(Exception failure, bool retried, string otherwise) => failure switch
+    {
+        TaskCanceledException =>
+            $"Could not reach the host on port 80: it did not answer within {RequestTimeout.TotalSeconds:0} seconds{(retried ? ", twice" : string.Empty)}. " +
+            $"A site that starts slowly after being idle can cause this. {otherwise}",
+        HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } =>
+            "Could not reach the host on port 80: its name could not be resolved. Check its DNS record.",
+        HttpRequestException { InnerException: System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused } } =>
+            "Could not reach the host on port 80: the connection was refused. Check the firewall and NAT, and that something listens on port 80.",
+        _ => $"Could not reach the host on port 80 ({failure.Message.TrimEnd('.')}). {otherwise}"
+    };
 
     private static PreflightCheck CheckDnsHost(IisSite site, string host, IReadOnlyList<string> names)
     {
