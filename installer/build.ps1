@@ -22,7 +22,7 @@ param(
     # The .NET runtime bundled into the self-contained apps. Without this, publishing uses whatever patch
     # the installed SDK happens to know. Raise it to the latest 10.0.x servicing release (published on
     # Patch Tuesday) before every SSLense release so customers receive runtime security fixes.
-    [string] $RuntimeVersion = "10.0.14"
+    [string] $RuntimeVersion = "10.0.16"
 )
 
 $ErrorActionPreference = "Stop"
