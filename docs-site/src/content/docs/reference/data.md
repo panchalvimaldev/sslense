@@ -16,7 +16,7 @@ SSLense keeps everything in `C:\ProgramData\SSLense`. The app, the command line 
 | `pending-requests.json` | Open certificate requests (CSRs); their private keys are in the Windows machine key store, never in files |
 | `certificates\` | Saved public certificates (PEM). Private keys are never saved as files |
 | `dns-scripts\`, `deploy-scripts\` | SSLense's own copies of your scripts, the only copies it runs |
-| `logs\sslense-YYYYMMDD.log` | Daily logs, kept for 30 days |
+| `logs\sslense-YYYYMMDD.log` | Daily logs; the newest 30 files are kept |
 | `transactions\`, `challenges\`, `dns-challenges\`, `locks\` | Working files that let an interrupted operation be finished or undone at the next start |
 | `service-heartbeat.json`, `reminder-state.json` | When the service last ran, and when the last digest was sent |
 

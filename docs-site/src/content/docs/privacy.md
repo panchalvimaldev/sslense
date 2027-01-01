@@ -63,7 +63,7 @@ SSLense never sends anything to the SSLense project, and it does not download or
 
 ## How long data is kept
 
-- Logs: 30 days, then deleted.
+- Logs: one file for each day SSLense runs. The newest 30 files are kept and older ones deleted, so on a server where SSLense runs only now and then, the logs can go back further than 30 days.
 - Certificate history: the last 50 events for each certificate.
 - Files written by deployment steps: until you delete them.
 - Everything else: until you remove the certificate or setting, or delete the folder.
