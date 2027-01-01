@@ -91,6 +91,7 @@ export default defineConfig({
 						{ label: 'How SSLense keeps you safe', slug: 'security/overview' },
 						{ label: 'Threat model', slug: 'security/threat-model' },
 						{ label: 'Reporting a vulnerability', slug: 'security/reporting' },
+						{ label: 'Privacy policy', slug: 'privacy' },
 					],
 				},
 				{ label: 'Contributing', slug: 'contributing' },
